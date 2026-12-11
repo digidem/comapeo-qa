@@ -2,25 +2,58 @@
 
 [![npm version](https://img.shields.io/npm/v/@comapeo/qa.svg)](https://www.npmjs.com/package/@comapeo/qa)
 [![CI](https://github.com/digidem/comapeo-qa/actions/workflows/test.yml/badge.svg)](https://github.com/digidem/comapeo-qa/actions/workflows/test.yml)
-[![codecov](https://codecov.io/github/digidem/comapeo-qa/graph/badge.svg)](https://codecov.io/github/digidem/comapeo-qa)
 
-Guided tool for running CoMapeo mobile's multi-phone e2e scenarios on Android phones
+A guided tool for testing [CoMapeo mobile](https://github.com/digidem/comapeo-mobile) on two or more Android phones at once: inviting someone to a project, syncing, sharing a map. These are the things one phone, an emulator or a cloud device service can't check. It drives the phones with [Maestro](https://maestro.dev), so a tester only plugs the phones in and answers questions.
 
-## Installation
+## What you need
+
+- A Mac, Windows or Linux computer with [Node.js](https://nodejs.org) 22 or newer.
+- Two Android phones with USB debugging turned on, connected by USB, on the same Wi-Fi network, unlocked and set to English.
+
+You don't need adb, Java or Maestro installed. comapeo-qa uses your own copies when they are new enough, and otherwise downloads them (about 375 MB, once) into its own cache folder.
+
+## Running it
 
 ```sh
-npm install @comapeo/qa
+npx @comapeo/qa
 ```
 
-## Usage
+With no arguments it starts a wizard that:
 
-```js
-import { hello } from '@comapeo/qa'
-```
+1. checks the computer, downloading adb, Java and Maestro if needed;
+2. waits for the phones and explains how to turn on USB debugging;
+3. checks each phone: locked screen, language, battery, Wi-Fi;
+4. asks which CoMapeo build to test (a recent release, an APK file or a download link) and installs it;
+5. asks which scenario to run and which phone plays which part;
+6. runs it, showing each step as it finishes;
+7. shows what failed, with a screenshot and whether the app crashed, and writes a report.
 
-## API
+**Testing clears CoMapeo's data on the phones.** Projects, observations and settings on them are deleted. The wizard asks you to type each phone's model before doing this.
 
-### `hello(name)`
+The report is an HTML page and a zip in the run folder, ready to attach to an issue. In both, the phones' serial numbers, network addresses and names are replaced with labels such as "Phone A". Screenshots are included as taken, so look at them before posting the zip publicly.
+
+## Commands
+
+| Command                                    | What it does                                                  |
+| ------------------------------------------ | ------------------------------------------------------------- |
+| `comapeo-qa`                               | The wizard.                                                   |
+| `comapeo-qa prepare`                       | Find adb, Java and Maestro, downloading any that are missing. |
+| `comapeo-qa doctor`                        | Report which tools are ready, without downloading.            |
+| `comapeo-qa run <scenario> --phones <A,B>` | Run a scenario without prompts, for scripts and CI.           |
+
+`--out <dir>` sets where runs are saved (default `comapeo-qa-runs`). `--ignore-installed` uses only comapeo-qa's own copies of the tools. `comapeo-qa run --help` lists the rest.
+
+The tools are cached in `~/Library/Caches/comapeo-qa` on macOS, `%LOCALAPPDATA%\comapeo-qa\Cache` on Windows and `~/.cache/comapeo-qa` on Linux. Set `COMAPEO_QA_CACHE` to use another folder, or `ADB` and `MAESTRO` to use specific copies of those tools.
+
+## Scenarios
+
+| Scenario | Phones | What it checks                                            |
+| -------- | ------ | --------------------------------------------------------- |
+| `invite` | 2      | Phone A creates a project and invites Phone B, who joins. |
+
+Three-phone sync and map sharing come next. The Maestro flows are in [`flows/`](flows): each is one step on one phone, and a scenario runs them on several phones in order.
+
+The wizard warns when a build is older than the oldest version the flows support, set in [`flows/supported.json`](flows/supported.json).
 
 ## License
 
