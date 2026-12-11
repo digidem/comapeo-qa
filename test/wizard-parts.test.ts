@@ -10,6 +10,7 @@ import { explainInstall } from '../src/builds.ts'
 import { parseCrashes } from '../src/crash.ts'
 import { ScrubLeak } from '../src/errors.ts'
 import { parseFacts, phoneProblems, subnetOf } from '../src/phones.ts'
+import { droppedPath } from '../src/platform.ts'
 import { Scrubber } from '../src/scrub.ts'
 import { atLeast } from '../src/version.ts'
 import { zip } from '../src/zip.ts'
@@ -304,4 +305,20 @@ test('install failures are explained without suggesting an automatic uninstall',
 		explainInstall('Failure [INSTALL_FAILED_OTHER_THING]'),
 		'Android said INSTALL_FAILED_OTHER_THING.',
 	)
+})
+
+test('a dragged-in path loses its shell quoting', () => {
+	assert.equal(droppedPath(" '/tmp/my app.apk' "), '/tmp/my app.apk')
+	assert.equal(
+		droppedPath('"C:\\Users\\qa\\my app.apk"'),
+		'C:\\Users\\qa\\my app.apk',
+	)
+	if (process.platform === 'win32') {
+		assert.equal(
+			droppedPath('C:\\Users\\qa\\app.apk'),
+			'C:\\Users\\qa\\app.apk',
+		)
+	} else {
+		assert.equal(droppedPath('/tmp/my\\ app.apk'), '/tmp/my app.apk')
+	}
 })
