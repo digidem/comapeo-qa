@@ -114,14 +114,6 @@ export class MaestroPhone implements Phone {
 			...(timedOut ? { timedOut } : {}),
 		}
 	}
-
-	/** Keep the phone awake on USB, wake it and dismiss a lock screen without a PIN. */
-	async wake(): Promise<void> {
-		const { adb, serial } = this.#opts
-		await adb.shell(serial, ['svc', 'power', 'stayon', 'usb'])
-		await adb.shell(serial, ['input', 'keyevent', 'KEYCODE_WAKEUP'])
-		await adb.shell(serial, ['wm', 'dismiss-keyguard'])
-	}
 }
 
 async function newestPng(

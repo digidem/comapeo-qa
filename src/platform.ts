@@ -17,6 +17,13 @@ export function exe(name: string): string {
 	return isWindows ? `${name}.exe` : name
 }
 
+/** Extra lines for "no phone seen": only Windows needs a USB driver. */
+export const usbDriverHelp: string[] = isWindows
+	? [
+			'5. Windows needs a USB driver for some phones: Samsung "Android USB Driver", or the phone maker\'s own. Google Pixel and others use the Google USB Driver.',
+		]
+	: []
+
 /** Name of Maestro's own launcher script; only used to find an installed Maestro. */
 export const maestroLauncher = isWindows ? 'maestro.bat' : 'maestro'
 

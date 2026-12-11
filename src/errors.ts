@@ -9,6 +9,9 @@ export const {
 	CommandFailed,
 	DownloadFailed,
 	ToolsMissing,
+	ApkUnreadable,
+	ScrubLeak,
+	InstallFailed,
 } = createErrorClassesByName([
 	{
 		code: 'STEP_FAILED',
@@ -36,4 +39,11 @@ export const {
 		message:
 			'Missing tools ({tools}). Run `comapeo-qa prepare` to download them.',
 	},
+	{
+		code: 'SCRUB_LEAK',
+		message:
+			'{name} still holds a serial, address or device name after scrubbing; the report was not written',
+	},
+	{ code: 'INSTALL_FAILED', message: 'Install failed: {reason}' },
+	{ code: 'APK_UNREADABLE', message: "Can't read {file} as an APK: {reason}" },
 ])

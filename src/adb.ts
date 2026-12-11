@@ -1,5 +1,5 @@
 import { CommandFailed } from './errors.ts'
-import { capture } from './platform.ts'
+import { capture, killTree, spawnTracked } from './platform.ts'
 
 export interface AdbDevice {
 	serial: string
@@ -67,5 +67,66 @@ export class Adb {
 
 	async devices(): Promise<AdbDevice[]> {
 		return parseDevices(await this.exec(['devices', '-l']))
+	}
+
+	/**
+	 * Follow a phone's crash buffer until stop(). Maestro runs `logcat -c`
+	 * before each flow, so reading the buffer afterwards misses crashes. On
+	 * the Moto (Android 9) the reader also dies mid-run, so it restarts from
+	 * the last time it saw, dropping lines it already has.
+	 */
+	followCrashes(serial: string, since: number): { stop(): Promise<string> } {
+		const lines: string[] = []
+		const seen = new Set<string>()
+		let from = since
+		let stopped = false
+		let current: ReturnType<typeof spawnTracked> | undefined
+		let partial = ''
+		const start = (): Promise<void> => {
+			const child = spawnTracked(
+				this.#bin,
+				[
+					'-s',
+					serial,
+					'logcat',
+					'-b',
+					'crash',
+					'-v',
+					'epoch',
+					'-T',
+					from.toFixed(3),
+				],
+				{ stdio: 'pipe' },
+			)
+			current = child
+			child.on('error', () => {})
+			child.stdout?.setEncoding('utf8').on('data', (d: string) => {
+				const parts = (partial + d).split('\n')
+				partial = parts.pop() ?? ''
+				for (const line of parts) {
+					if (seen.has(line)) continue
+					seen.add(line)
+					lines.push(line)
+					const t = /^\s*(\d+\.\d+)\s/.exec(line)?.[1]
+					if (t) from = Math.max(from, Number(t))
+				}
+			})
+			return new Promise((resolve) => child.once('close', () => resolve()))
+		}
+		const loop = (async () => {
+			while (!stopped) {
+				await start()
+				if (!stopped) await new Promise((r) => setTimeout(r, 1000))
+			}
+		})()
+		return {
+			async stop() {
+				stopped = true
+				if (current) killTree(current)
+				await loop
+				if (partial) lines.push(partial)
+				return lines.join('\n')
+			},
+		}
 	}
 }

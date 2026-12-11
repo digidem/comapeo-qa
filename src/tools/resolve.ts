@@ -14,6 +14,7 @@ import {
 	platformKey,
 	withPath,
 } from '../platform.ts'
+import { atLeast } from '../version.ts'
 import { type FetchLike, install, type Progress } from './download.ts'
 import { type Archive, type ToolId, tools } from './manifest.ts'
 
@@ -281,22 +282,6 @@ export function parseMaestroJar(files: string[]): string | undefined {
 		if (m) return m[1]
 	}
 	return undefined
-}
-
-/** Compare dotted versions numerically; Java's "1.8.0_402" counts as 8. */
-export function atLeast(version: string, min: string): boolean {
-	const parts = (v: string) => {
-		const nums = v.split(/[.+_-]/).map((n) => Number.parseInt(n, 10) || 0)
-		return nums[0] === 1 && nums.length > 1 ? nums.slice(1) : nums
-	}
-	const a = parts(version)
-	const b = parts(min)
-	for (let i = 0; i < Math.max(a.length, b.length); i++) {
-		const x = a[i] ?? 0
-		const y = b[i] ?? 0
-		if (x !== y) return x > y
-	}
-	return true
 }
 
 async function exists(p: string): Promise<boolean> {

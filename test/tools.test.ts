@@ -11,7 +11,6 @@ import { javaHomeInArchive } from '../src/platform.ts'
 import { install } from '../src/tools/download.ts'
 import { tools } from '../src/tools/manifest.ts'
 import {
-	atLeast,
 	parseAdbVersion,
 	parseJavaVersion,
 	parseMaestroJar,
@@ -19,6 +18,7 @@ import {
 	requireTools,
 	type ToolSource,
 } from '../src/tools/resolve.ts'
+import { atLeast } from '../src/version.ts'
 
 const posix = { skip: process.platform === 'win32' }
 

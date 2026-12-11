@@ -4,6 +4,7 @@ import { Command, InvalidArgumentError } from '@commander-js/extra-typings'
 import { killAll } from './platform.ts'
 import { runScenario, scenarios } from './run.ts'
 import { checkComputer } from './wizard/check-computer.ts'
+import { wizard } from './wizard/index.ts'
 
 const interactive = () => !!process.stdin.isTTY && !!process.stdout.isTTY
 
@@ -17,9 +18,29 @@ function seconds(value: string): number {
 const program = new Command()
 	.name('comapeo-qa')
 	.description("Run CoMapeo mobile's multi-phone scenarios on Android phones")
+	// The wizard's own --out must not swallow the subcommands' --out.
+	.enablePositionalOptions()
 
 const IGNORE_INSTALLED =
 	"use only comapeo-qa's own copies of adb, Java and Maestro (and ADB/MAESTRO)"
+
+program
+	.option('--out <dir>', 'folder for run artifacts', 'comapeo-qa-runs')
+	.option('--ignore-installed', IGNORE_INSTALLED)
+	.action(async (opts) => {
+		if (!interactive()) {
+			console.error(
+				'The guided mode needs a terminal. For scripts and CI use `comapeo-qa run <scenario> --phones … --app-id …`; see `comapeo-qa --help`.',
+			)
+			process.exitCode = 2
+			return
+		}
+		const ok = await wizard({
+			outRoot: opts.out,
+			ignoreInstalled: opts.ignoreInstalled ?? false,
+		})
+		process.exitCode = ok ? 0 : 1
+	})
 
 program
 	.command('prepare')

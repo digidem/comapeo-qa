@@ -30,11 +30,13 @@ export interface Scenario<Options = Record<string, never>> {
 export function createContext(
 	onStep: StepListener,
 	onLog: (message: string) => void = () => {},
+	onStart: (phone: Phone, flow: string) => void = () => {},
 ): { ctx: ScenarioContext; steps: StepRecord[] } {
 	const steps: StepRecord[] = []
 	const ctx: ScenarioContext = {
 		async step(phone, flow, env) {
 			const startedAt = Date.now()
+			onStart(phone, flow)
 			const result = await phone.run(flow, env)
 			const record = { ...result, phone: phone.label, flow, startedAt }
 			steps.push(record)

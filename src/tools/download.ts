@@ -20,10 +20,7 @@ export interface Progress {
 export async function install(
 	archive: Archive,
 	dest: string,
-	opts: {
-		fetch?: FetchLike
-		onProgress?: (p: Progress) => void
-	} = {},
+	opts: DownloadOptions = {},
 ): Promise<void> {
 	const downloads = path.join(path.dirname(dest), '.downloads')
 	await mkdir(downloads, { recursive: true })
@@ -32,7 +29,7 @@ export async function install(
 		path.basename(new URL(archive.url).pathname),
 	)
 	try {
-		await fetchVerified(archive, file, opts)
+		await downloadTo(archive.url, file, archive, opts)
 		const staging = `${dest}.partial`
 		await rm(staging, { recursive: true, force: true })
 		await mkdir(staging, { recursive: true })
@@ -59,44 +56,61 @@ export async function install(
 	}
 }
 
-async function fetchVerified(
-	archive: Archive,
+export interface DownloadOptions {
+	fetch?: FetchLike
+	onProgress?: (p: Progress) => void
+}
+
+/**
+ * Stream `url` to `file`, checking size and sha256 when given. Writes to a
+ * `.part` file first, so `file` only appears complete.
+ */
+export async function downloadTo(
+	url: string,
 	file: string,
-	{ fetch: fetchImpl = fetch, onProgress }: Parameters<typeof install>[2] & {},
+	expected: { sha256?: string; size?: number },
+	{ fetch: fetchImpl = fetch, onProgress }: DownloadOptions = {},
 ): Promise<void> {
 	let res: Response
 	try {
-		res = await fetchImpl(archive.url)
+		res = await fetchImpl(url)
 	} catch (err) {
 		throw new DownloadFailed({
-			url: archive.url,
+			url,
 			reason: `no connection (${err instanceof Error ? err.message : String(err)})`,
 		})
 	}
 	if (!res.ok || !res.body)
-		throw new DownloadFailed({
-			url: archive.url,
-			reason: `server answered ${res.status}`,
-		})
+		throw new DownloadFailed({ url, reason: `server answered ${res.status}` })
+	const total = expected.size ?? Number(res.headers.get('content-length') ?? 0)
 	const hash = createHash('sha256')
 	let received = 0
 	const meter = new Transform({
 		transform(chunk: Buffer, _enc, done) {
 			hash.update(chunk)
 			received += chunk.length
-			onProgress?.({ received, total: archive.size })
+			onProgress?.({ received, total })
 			done(null, chunk)
 		},
 	})
-	await pipeline(
-		Readable.fromWeb(res.body as import('node:stream/web').ReadableStream),
-		meter,
-		createWriteStream(file),
-	)
-	const sha256 = hash.digest('hex')
-	if (received !== archive.size || sha256 !== archive.sha256)
-		throw new DownloadFailed({
-			url: archive.url,
-			reason: `the file didn't match its checksum (got ${received} bytes, sha256 ${sha256})`,
-		})
+	const part = `${file}.part`
+	try {
+		await pipeline(
+			Readable.fromWeb(res.body as import('node:stream/web').ReadableStream),
+			meter,
+			createWriteStream(part),
+		)
+		const sha256 = hash.digest('hex')
+		if (
+			(expected.size !== undefined && received !== expected.size) ||
+			(expected.sha256 !== undefined && sha256 !== expected.sha256)
+		)
+			throw new DownloadFailed({
+				url,
+				reason: `the file didn't match its checksum (got ${received} bytes, sha256 ${sha256})`,
+			})
+		await rename(part, file)
+	} finally {
+		await rm(part, { force: true })
+	}
 }
