@@ -1,0 +1,130 @@
+import { openSync, closeSync } from 'node:fs'
+import { readdir, stat } from 'node:fs/promises'
+import path from 'node:path'
+
+import type { Adb } from './adb.ts'
+import { timestamp } from './names.ts'
+import { spawnTracked } from './platform.ts'
+
+export type FlowEnv = Record<string, string>
+
+export interface FlowResult {
+	ok: boolean
+	durationMs: number
+	log: string
+	/** Newest screenshot Maestro wrote during a failed flow. */
+	screenshot?: string
+}
+
+export interface Phone {
+	readonly serial: string
+	readonly label: string
+	readonly name: string
+	run(flow: string, env?: FlowEnv): Promise<FlowResult>
+}
+
+export interface MaestroPhoneOptions {
+	serial: string
+	label: string
+	name: string
+	appId: string
+	flowsDir: string
+	outDir: string
+	maestro: string
+	adb: Adb
+}
+
+export class MaestroPhone implements Phone {
+	readonly serial: string
+	readonly label: string
+	readonly name: string
+	readonly #opts: MaestroPhoneOptions
+	// A second Maestro session on a phone takes over the driver and fails the first.
+	#queue: Promise<unknown> = Promise.resolve()
+
+	constructor(opts: MaestroPhoneOptions) {
+		this.serial = opts.serial
+		this.label = opts.label
+		this.name = opts.name
+		this.#opts = opts
+	}
+
+	get debugDir(): string {
+		return path.join(this.#opts.outDir, this.label)
+	}
+
+	run(flow: string, env: FlowEnv = {}): Promise<FlowResult> {
+		const next = this.#queue.then(() => this.#run(flow, env))
+		this.#queue = next.catch(() => {})
+		return next
+	}
+
+	async #run(flow: string, env: FlowEnv): Promise<FlowResult> {
+		const { appId, flowsDir, outDir, maestro, serial } = this.#opts
+		const started = Date.now()
+		const log = path.join(
+			outDir,
+			`${this.label}-${timestamp(new Date(started), false)}-${flow}.log`,
+		)
+		const args = [
+			'--device',
+			serial,
+			'test',
+			'-e',
+			`APP_ID=${appId}`,
+			...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
+			'--debug-output',
+			this.debugDir,
+			path.join(flowsDir, `${flow}.yaml`),
+		]
+		const fd = openSync(log, 'w')
+		let code: number | null
+		try {
+			const child = spawnTracked(maestro, args, {
+				stdio: ['ignore', fd, fd],
+				env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
+			})
+			code = await new Promise<number | null>((resolve, reject) => {
+				child.once('error', reject)
+				child.once('exit', (c) => resolve(c))
+			})
+		} finally {
+			closeSync(fd)
+		}
+		const durationMs = Date.now() - started
+		if (code === 0) return { ok: true, durationMs, log }
+		const screenshot = await newestPng(this.debugDir, started)
+		return screenshot
+			? { ok: false, durationMs, log, screenshot }
+			: { ok: false, durationMs, log }
+	}
+
+	/** Keep the phone awake on USB, wake it and dismiss a lock screen without a PIN. */
+	async wake(): Promise<void> {
+		const { adb, serial } = this.#opts
+		await adb.shell(serial, ['svc', 'power', 'stayon', 'usb'])
+		await adb.shell(serial, ['input', 'keyevent', 'KEYCODE_WAKEUP'])
+		await adb.shell(serial, ['wm', 'dismiss-keyguard'])
+	}
+}
+
+async function newestPng(
+	dir: string,
+	since: number,
+): Promise<string | undefined> {
+	let best: { file: string; mtime: number } | undefined
+	let entries: string[]
+	try {
+		entries = await readdir(dir, { recursive: true })
+	} catch {
+		return undefined
+	}
+	for (const entry of entries) {
+		if (!entry.endsWith('.png')) continue
+		const file = path.join(dir, entry)
+		const { mtimeMs } = await stat(file)
+		if (mtimeMs >= since && (!best || mtimeMs > best.mtime))
+			best = { file, mtime: mtimeMs }
+	}
+	return best?.file
+}

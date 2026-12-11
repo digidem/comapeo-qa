@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.eslintcache
+*.tgz
+.DS_Store
+comapeo-qa-runs/
+out/

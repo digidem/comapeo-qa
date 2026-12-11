@@ -1,0 +1,16 @@
+# Called from receive-map.yaml with the offer on screen.
+appId: ${APP_ID || "com.comapeo"}
+---
+- tapOn: Accept
+- extendedWaitUntil:
+    visible: "(Replace current background map.|Updating.*|Background map updated.)"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Replace current background map."
+    commands:
+      - tapOn: Yes, Replace
+- extendedWaitUntil:
+    visible: Background map updated.
+    timeout: ${RECEIVE_TIMEOUT || 120000}
+- tapOn: Done

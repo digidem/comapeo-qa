@@ -1,0 +1,23 @@
+# Wait for a map offer from SENDER_NAME. With DECISION=Accept (default),
+# accept it (replacing any existing custom map) and wait for the download;
+# with DECISION=Decline, decline it.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  SENDER_NAME: ${SENDER_NAME}
+  DECISION: ${DECISION || "Accept"}
+---
+- extendedWaitUntil:
+    visible: ${SENDER_NAME} wants to share...
+    timeout: 90000
+- runFlow:
+    when:
+      true: ${DECISION == "Decline"}
+    commands:
+      - tapOn: Decline
+      - extendedWaitUntil:
+          notVisible: ${SENDER_NAME} wants to share...
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${DECISION == "Accept"}
+    file: receive-map-accept.yaml

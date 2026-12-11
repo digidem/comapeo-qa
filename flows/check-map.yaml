@@ -1,0 +1,11 @@
+# From the map screen, check the Background Map screen shows MAP_NAME as the
+# custom map.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  MAP_NAME: ${MAP_NAME || "Blank"}
+---
+- tapOn:
+    id: HOME.header-button
+- tapOn: Background Map
+- assertVisible: ${MAP_NAME}
+- assertVisible: Send Map

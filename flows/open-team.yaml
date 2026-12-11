@@ -1,0 +1,7 @@
+# From the map screen, open the project's Team screen.
+appId: ${APP_ID || "com.comapeo"}
+---
+- tapOn:
+    id: HOME.header-button
+- tapOn: Team
+- assertVisible: Participants

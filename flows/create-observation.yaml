@@ -1,0 +1,26 @@
+# From the map screen, save an observation in CATEGORY with no details.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  CATEGORY: ${CATEGORY || "Animal"}
+---
+- tapOn:
+    id: MAIN.add-observation-btn
+- tapOn: ${CATEGORY}
+- assertVisible:
+    id: OBS.create-obs
+- tapOn:
+    id: OBS.edit-save-btn
+# Indoors the fix is often poor; the app then asks before saving.
+- extendedWaitUntil:
+    visible:
+      id: "(MAIN.map-screen|android:id/message)"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "(Weak|No) GPS signal"
+    commands:
+      - tapOn: "(SAVE|Save)"
+- extendedWaitUntil:
+    visible:
+      id: MAIN.map-screen
+    timeout: 15000

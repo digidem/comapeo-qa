@@ -1,0 +1,8 @@
+# From the map screen, open "Select Device to Invite" for the active project.
+appId: ${APP_ID || "com.comapeo"}
+---
+- runFlow: open-team.yaml
+- tapOn:
+    id: PROJECT.invite-device-btn
+- assertVisible:
+    id: PROJECT.select-invite-device-scrn

@@ -1,0 +1,24 @@
+# From the map screen, offer the custom map to PEER_NAME and wait for OUTCOME:
+# "Map sent!" (default) or "Map declined.".
+appId: ${APP_ID || "com.comapeo"}
+env:
+  PEER_NAME: ${PEER_NAME}
+  OUTCOME: ${OUTCOME || "Map sent!"}
+---
+- tapOn:
+    id: HOME.header-button
+- tapOn: Background Map
+- tapOn: Send Map
+- assertVisible:
+    id: PROJECT.select-map-share-device-scrn
+- extendedWaitUntil:
+    visible: ${PEER_NAME}
+    timeout: 60000
+- tapOn: ${PEER_NAME}
+- extendedWaitUntil:
+    visible: "(Waiting for Device to Accept Map|Sending...|Map sent!|Map declined.)"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: ${OUTCOME}
+    timeout: ${SEND_TIMEOUT || 120000}
+- tapOn: "(Done|Close)"

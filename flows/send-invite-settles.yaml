@@ -1,0 +1,21 @@
+# Coordinator: invite PEER_NAME, who may accept this invite or another
+# coordinator's invite to the same project (then answering this one ALREADY).
+# Either way the inviter should leave the waiting screen without an error.
+# Fails on develop e589b365 for the ALREADY case: the app ignores ALREADY and
+# waits forever.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  PEER_NAME: ${PEER_NAME}
+  ROLE: ${ROLE || "Participant"}
+---
+- extendedWaitUntil:
+    visible: ${PEER_NAME}
+    timeout: 60000
+- tapOn: ${PEER_NAME}
+- tapOn: ${ROLE}
+- tapOn: Send Invite
+- assertVisible: Waiting for Device to Accept Invite
+- extendedWaitUntil:
+    notVisible: Waiting for Device to Accept Invite
+    timeout: ${SUPERSEDED_TIMEOUT || 90000}
+- assertNotVisible: Something Went Wrong

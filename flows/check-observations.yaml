@@ -1,0 +1,49 @@
+# From the map screen, open the observations list and wait for an observation
+# in each listed category. Synced data can arrive after the exchange screen
+# says complete, hence the waits.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  CATEGORY_1: ${CATEGORY_1 || ""}
+  CATEGORY_2: ${CATEGORY_2 || ""}
+  CATEGORY_3: ${CATEGORY_3 || ""}
+  CATEGORY_4: ${CATEGORY_4 || ""}
+  OBS_TIMEOUT: ${OBS_TIMEOUT || "60000"}
+---
+- tapOn:
+    id: tabBarButtonObservationsList
+- assertVisible:
+    id: OBS.list-scrn
+- runFlow:
+    when:
+      true: ${CATEGORY_1 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: OBS.${CATEGORY_1}-list-icon
+          timeout: ${OBS_TIMEOUT}
+- runFlow:
+    when:
+      true: ${CATEGORY_2 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: OBS.${CATEGORY_2}-list-icon
+          timeout: ${OBS_TIMEOUT}
+- runFlow:
+    when:
+      true: ${CATEGORY_3 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: OBS.${CATEGORY_3}-list-icon
+          timeout: ${OBS_TIMEOUT}
+- runFlow:
+    when:
+      true: ${CATEGORY_4 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: OBS.${CATEGORY_4}-list-icon
+          timeout: ${OBS_TIMEOUT}
+- tapOn:
+    id: tabBarButtonMap

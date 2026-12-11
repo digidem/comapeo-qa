@@ -1,0 +1,101 @@
+{
+	"name": "@comapeo/qa",
+	"version": "0.0.0",
+	"description": "Guided tool for running CoMapeo mobile's multi-phone e2e scenarios on Android phones",
+	"keywords": [],
+	"license": "MIT",
+	"author": "Awana Digital",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/digidem/comapeo-qa.git"
+	},
+	"homepage": "https://github.com/digidem/comapeo-qa#readme",
+	"bugs": {
+		"url": "https://github.com/digidem/comapeo-qa/issues"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"bin": {
+		"comapeo-qa": "./dist/cli.js"
+	},
+	"files": [
+		"dist",
+		"flows"
+	],
+	"engines": {
+		"node": ">=22"
+	},
+	"sideEffects": false,
+	"scripts": {
+		"build": "rimraf dist && tsc -p tsconfig.build.json",
+		"prepack": "npm run build",
+		"prepare": "husky",
+		"format": "prettier --write .",
+		"test": "run-s test:types test:lint test:unused test:unit",
+		"test:types": "tsc",
+		"test:lint": "eslint",
+		"test:unused": "knip",
+		"test:unit": "node --test \"test/**/*.test.ts\"",
+		"coverage": "c8 --reporter=lcov --reporter=text node --test \"test/**/*.test.ts\"",
+		"check:pkg": "npm run build && publint && attw --pack --profile esm-only",
+		"changeset": "changeset",
+		"release": "changeset publish"
+	},
+	"prettier": {
+		"semi": false,
+		"singleQuote": true,
+		"useTabs": true,
+		"importOrder": [
+			"^node:",
+			"<THIRD_PARTY_MODULES>",
+			"^[./]"
+		],
+		"importOrderSeparation": true,
+		"plugins": [
+			"@trivago/prettier-plugin-sort-imports"
+		],
+		"overrides": [
+			{
+				"files": "*.md",
+				"options": {
+					"useTabs": false
+				}
+			}
+		]
+	},
+	"lint-staged": {
+		"*.{js,mjs,cjs,ts,mts,cts}": "eslint --cache --fix",
+		"*": "prettier --write --ignore-unknown"
+	},
+	"devDependencies": {
+		"@arethetypeswrong/cli": "^0.18.5",
+		"@changesets/changelog-github": "^2.0.1",
+		"@changesets/cli": "^3.1.0",
+		"@eslint/js": "^10.0.1",
+		"@trivago/prettier-plugin-sort-imports": "^6.1.0",
+		"@types/node": "^22.20.7",
+		"c8": "^12.0.0",
+		"eslint": "^10.16.0",
+		"globals": "^17.15.0",
+		"husky": "^9.1.7",
+		"knip": "^6.53.0",
+		"lint-staged": "^17.7.0",
+		"npm-run-all2": "^9.1.0",
+		"prettier": "^3.10.2",
+		"publint": "^0.3.25",
+		"rimraf": "^6.1.4",
+		"typescript": "~6.0",
+		"typescript-eslint": "^8.75.0"
+	},
+	"dependencies": {
+		"@commander-js/extra-typings": "~15.1.0",
+		"commander": "~15.1.0",
+		"custom-error-creator": "^1.4.0"
+	}
+}

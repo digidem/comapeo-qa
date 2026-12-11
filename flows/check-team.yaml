@@ -1,0 +1,30 @@
+# On the Team screen, wait for each named device to be listed. Membership made
+# by another coordinator arrives by sync, hence the wait.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  MEMBER_1: ${MEMBER_1 || ""}
+  MEMBER_2: ${MEMBER_2 || ""}
+  MEMBER_3: ${MEMBER_3 || ""}
+  MEMBER_TIMEOUT: ${MEMBER_TIMEOUT || "60000"}
+---
+- runFlow:
+    when:
+      true: ${MEMBER_1 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible: ${MEMBER_1}
+          timeout: ${MEMBER_TIMEOUT}
+- runFlow:
+    when:
+      true: ${MEMBER_2 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible: ${MEMBER_2}
+          timeout: ${MEMBER_TIMEOUT}
+- runFlow:
+    when:
+      true: ${MEMBER_3 != ""}
+    commands:
+      - extendedWaitUntil:
+          visible: ${MEMBER_3}
+          timeout: ${MEMBER_TIMEOUT}

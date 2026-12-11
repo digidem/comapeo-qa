@@ -1,0 +1,15 @@
+# Restart the app (keeping data) and wait for the map screen. Used to get back
+# to a known screen between steps.
+appId: ${APP_ID || "com.comapeo"}
+---
+- launchApp:
+    stopApp: true
+    # Without this, launchApp re-grants ~40 permissions one by one (7-9 s on
+    # every phone). Onboarding grants them all once; naming one here leaves
+    # the rest as they are. `all: unset` revokes them instead.
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible:
+      id: MAIN.map-screen
+    timeout: 30000

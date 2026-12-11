@@ -1,0 +1,16 @@
+# From the map screen, open Exchange, start once another device is found and
+# wait until every connected device has finished. Stays on the Exchange
+# screen, so sync keeps running for devices that start later.
+appId: ${APP_ID || "com.comapeo"}
+---
+- tapOn:
+    id: HOME.header-button
+- tapOn: Exchange
+- extendedWaitUntil:
+    visible: Devices found.
+    timeout: 60000
+- tapOn:
+    id: EXCHANGE.start-btn
+- extendedWaitUntil:
+    visible: Complete!
+    timeout: ${SYNC_TIMEOUT || 180000}

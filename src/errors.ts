@@ -1,0 +1,31 @@
+import { createErrorClassesByName } from 'custom-error-creator'
+
+export const {
+	StepFailed,
+	UnknownScenario,
+	WrongPhoneCount,
+	PhoneNotReady,
+	ClearDataNotAllowed,
+	CommandFailed,
+} = createErrorClassesByName([
+	{
+		code: 'STEP_FAILED',
+		message: (p: { failures: string[] }) =>
+			`Step failed: ${p.failures.join(', ')}`,
+	},
+	{ code: 'UNKNOWN_SCENARIO', message: 'Unknown scenario "{id}"' },
+	{
+		code: 'WRONG_PHONE_COUNT',
+		message: 'Scenario "{id}" needs {need} phones, got {got}',
+	},
+	{ code: 'PHONE_NOT_READY', message: 'Phone {serial} is not ready: {reason}' },
+	{
+		code: 'CLEAR_DATA_NOT_ALLOWED',
+		message:
+			'{appId} may be a real install: running clears its data. Pass --allow-clear-data to confirm.',
+	},
+	{
+		code: 'COMMAND_FAILED',
+		message: '{command} exited with {exitCode}: {output}',
+	},
+])

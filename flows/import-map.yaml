@@ -1,0 +1,20 @@
+# From the map screen, import MAP_FILE (already in the phone's Downloads and
+# media-scanned) as the custom background map. The picker is the system
+# DocumentsUI, which lists it under Recent files.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  MAP_FILE: ${MAP_FILE || "lab-map.smp"}
+---
+- tapOn:
+    id: HOME.header-button
+- tapOn: Background Map
+- tapOn: Choose File
+- extendedWaitUntil:
+    visible: ${MAP_FILE}
+    timeout: 15000
+- tapOn: ${MAP_FILE}
+- extendedWaitUntil:
+    visible: Custom Map Added
+    timeout: 30000
+- tapOn: Close
+- assertVisible: Send Map
