@@ -4,11 +4,12 @@ export interface Crash {
 	kind: 'java' | 'native'
 	/** e.g. com.comapeo or com.comapeo:ComapeoCore */
 	process: string
+	pid: number
 	/** First line that says what went wrong. */
 	summary: string
 }
 
-const LINE = /^\s*(\d+)\.(\d+)\s+\d+\s+\d+\s+([A-Z])\s+([^:]+?)\s*:\s?(.*)$/
+const LINE = /^\s*(\d+)\.(\d+)\s+(\d+)\s+\d+\s+([A-Z])\s+([^:]+?)\s*:\s?(.*)$/
 
 /**
  * Crashes of `appId` (and its subprocesses) in `logcat -d -b crash -v epoch`
@@ -33,8 +34,9 @@ export function parseCrashes(
 		if (!m) continue
 		const at = Number(`${m[1]}.${m[2]}`)
 		if (at < since) continue
-		const tag = m[4] as string
-		const text = m[5] as string
+		const pid = Number(m[3])
+		const tag = m[5] as string
+		const text = m[6] as string
 		const java = tag === 'AndroidRuntime' ? javaProcess.exec(text) : null
 		if (java) {
 			const next = LINE.exec(lines[i + 1] ?? '')
@@ -42,7 +44,8 @@ export function parseCrashes(
 				at,
 				kind: 'java',
 				process: java[1] as string,
-				summary: next?.[5] ?? text,
+				pid,
+				summary: next?.[6] ?? text,
 			})
 			continue
 		}
@@ -52,6 +55,7 @@ export function parseCrashes(
 				at,
 				kind: 'native',
 				process: native[1] as string,
+				pid: Number(/\bpid (\d+)/.exec(text)?.[1] ?? pid),
 				summary: text.replace(/ in tid .*$/, ''),
 			})
 			continue
@@ -63,6 +67,7 @@ export function parseCrashes(
 				at,
 				kind: 'native',
 				process: tomb[1] as string,
+				pid: Number(/\bpid: (\d+)/.exec(text)?.[1] ?? pid),
 				summary: 'native crash',
 			})
 	}

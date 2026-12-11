@@ -17,12 +17,16 @@ const IPV6 =
 
 export class Scrubber {
 	readonly #secrets: Secret[]
+	readonly #labels: string[]
 
 	constructor(secrets: Secret[]) {
 		// Longest first, so "Sam's Pixel" goes before "Sam".
 		this.#secrets = secrets
 			.filter((s) => s.value.length >= 3)
 			.sort((a, b) => b.value.length - a.value.length)
+		this.#labels = [...new Set(secrets.map((s) => s.replacement))].sort(
+			(a, b) => b.length - a.length,
+		)
 	}
 
 	text(input: string): string {
@@ -36,7 +40,10 @@ export class Scrubber {
 	}
 
 	/** Throws ScrubLeak if any secret survives in what's about to be shared. */
-	assertClean(name: string, content: string): void {
+	assertClean(name: string, raw: string): void {
+		// A label may itself contain a secret ("<user>" for a user named "user").
+		let content = raw
+		for (const label of this.#labels) content = content.split(label).join('')
 		for (const { value } of this.#secrets)
 			if (content.includes(value)) throw new ScrubLeak({ name })
 		for (const re of [PRIVATE_IPV4, MAC])

@@ -50,14 +50,24 @@ export async function writeReport(
 				})
 			}
 		}
-	const html = renderHtml(r, screenshots)
+	// Scrub before the images go in: a short name could match inside base64.
+	const html = scrub.text(renderHtml(r, new Set(screenshots.keys())))
 	text('report.html', html)
 	text('run.json', JSON.stringify({ ...r, report: undefined }, null, 2))
 	for (const f of await readdir(r.outDir)) {
 		if (f.endsWith('.log'))
 			text(`logs/${f}`, await readFile(path.join(r.outDir, f), 'utf8'))
-		else if (f.endsWith('-crash.txt'))
-			text(`crash/${f}`, await readFile(path.join(r.outDir, f), 'utf8'))
+		else if (f.endsWith('-crash.txt')) {
+			// Only the tested app's records: the buffer holds every app's crashes.
+			const label = f.slice(0, -'-crash.txt'.length)
+			const pids = new Set(
+				r.crashes.filter((c) => c.phone === label).map((c) => c.pid),
+			)
+			const lines = (await readFile(path.join(r.outDir, f), 'utf8'))
+				.split('\n')
+				.filter((l) => pids.has(Number(/^\s*\d+\.\d+\s+(\d+)/.exec(l)?.[1])))
+			if (lines.length) text(`crash/${f}`, lines.join('\n'))
+		}
 	}
 
 	for (const e of entries) {
@@ -66,11 +76,21 @@ export async function writeReport(
 	}
 
 	const htmlPath = path.join(r.outDir, 'report.html')
-	await writeFile(htmlPath, scrub.text(html))
+	await writeFile(htmlPath, withImages(html, screenshots))
 	const stamp = path.basename(r.outDir)
 	const zipPath = path.join(r.outDir, `comapeo-qa-${stamp}.zip`)
 	await writeFile(zipPath, zip(entries))
 	return { html: htmlPath, zip: zipPath }
+}
+
+const SHOT = '@@screenshot:'
+
+function withImages(html: string, screenshots: Map<number, Buffer>): string {
+	return html.replace(
+		/@@screenshot:(\d+)@@/g,
+		(_, i: string) =>
+			`data:image/png;base64,${screenshots.get(Number(i))?.toString('base64') ?? ''}`,
+	)
 }
 
 const esc = (s: string) =>
@@ -84,7 +104,7 @@ const esc = (s: string) =>
 
 const secs = (ms: number) => `${Math.round(ms / 1000)} s`
 
-function renderHtml(r: RunResult, screenshots: Map<number, Buffer>): string {
+function renderHtml(r: RunResult, shots: Set<number>): string {
 	const total = Date.parse(r.finished) - Date.parse(r.started)
 	const phones = r.phones
 		.map(
@@ -94,10 +114,9 @@ function renderHtml(r: RunResult, screenshots: Map<number, Buffer>): string {
 		.join('\n')
 	const steps = r.steps
 		.map((s, i) => {
-			const shot = screenshots.get(i)
 			return `<tr class="${s.ok ? 'ok' : 'fail'}"><td>Phone ${esc(s.phone)}</td><td>${esc(describeFlow(s.flow))} <small>(${esc(s.flow)})</small></td><td>${s.ok ? 'passed' : s.timedOut ? 'timed out' : 'failed'}</td><td>${secs(s.durationMs)}</td></tr>${
-				shot
-					? `\n<tr><td colspan="4"><img alt="Phone ${esc(s.phone)} when ${esc(s.flow)} failed" src="data:image/png;base64,${shot.toString('base64')}"></td></tr>`
+				shots.has(i)
+					? `\n<tr><td colspan="4"><img alt="Phone ${esc(s.phone)} when ${esc(s.flow)} failed" src="${SHOT}${i}@@"></td></tr>`
 					: ''
 			}`
 		})

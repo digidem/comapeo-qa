@@ -135,7 +135,32 @@ async function connectPhones(adb: Adb): Promise<string[]> {
 		changed.abort()
 		await watch
 		if (redraw) continue
-		if (answer(choice) === 'go') return ready.map((d) => d.serial)
+		if (answer(choice) !== 'go') continue
+		if (ready.length === MIN_PHONES) return ready.map((d) => d.serial)
+		return pickPhones(ready)
+	}
+}
+
+/** Only the chosen phones are checked, installed on and run; emulators start unticked. */
+async function pickPhones(ready: AdbDevice[]): Promise<string[]> {
+	for (;;) {
+		const picked = answer(
+			await clack.multiselect({
+				message:
+					'Which phones should the tests use? (Space to tick, Enter to carry on)',
+				options: ready.map((d) => ({
+					value: d.serial,
+					label: d.model?.replaceAll('_', ' ') ?? d.serial,
+					...(d.serial.startsWith('emulator-') ? { hint: 'emulator' } : {}),
+				})),
+				initialValues: ready
+					.filter((d) => !d.serial.startsWith('emulator-'))
+					.map((d) => d.serial),
+				required: true,
+			}),
+		)
+		if (picked.length >= MIN_PHONES) return picked
+		clack.log.warn(`Pick at least ${MIN_PHONES}.`)
 	}
 }
 

@@ -282,7 +282,14 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			2,
 		),
 	)
-	result.report = await writeReport(result)
+	try {
+		result.report = await writeReport(result)
+	} catch (err) {
+		// The run's result matters more than its report; run.json is written.
+		const message = `No report written: ${err instanceof Error ? err.message : String(err)}`
+		result.warnings.push(message)
+		emit({ type: 'warning', message })
+	}
 	emit({ type: 'done', result })
 	return result
 }
