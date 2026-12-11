@@ -1,0 +1,28 @@
+# From the map screen, switch between two projects CYCLES times (each cycle
+# switches twice). Every switch rebuilds the main map: Home's Suspense hides
+# and reveals it, and useResetMapLayout bumps the map's key on the new
+# layout. Unmounting a map while it renders is the path of the MapLibre
+# dispose crash (maplibre-native#4710). PROJECT_1 and PROJECT_2 are the
+# suffixes of the project cards' testIDs (project_card_<name, lower case,
+# spaces as _>); the flow ends on PROJECT_1.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  CYCLES: ${CYCLES || "25"}
+  PROJECT_1: ${PROJECT_1 || ""}
+  PROJECT_2: ${PROJECT_2 || ""}
+---
+- extendedWaitUntil:
+    visible:
+      id: HOME.header-button
+    timeout: 60000
+- repeat:
+    times: ${CYCLES}
+    commands:
+      - runFlow:
+          file: switch-project.yaml
+          env:
+            PROJECT: ${PROJECT_2}
+      - runFlow:
+          file: switch-project.yaml
+          env:
+            PROJECT: ${PROJECT_1}

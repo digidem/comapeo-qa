@@ -7,6 +7,10 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   CYCLES: ${CYCLES || "50"}
 ---
+- extendedWaitUntil:
+    visible:
+      id: tabBarButtonObservationsList
+    timeout: 60000
 - tapOn:
     id: tabBarButtonObservationsList
 - assertVisible:

@@ -1,0 +1,24 @@
+# From the map screen, make PROJECT active through the drawer's project list.
+# PROJECT is the suffix of the card's testID (project_card_<PROJECT>).
+appId: ${APP_ID || "com.comapeo"}
+env:
+  PROJECT: ${PROJECT || ""}
+---
+# The drawer sometimes ignores a tap while the map screen is still settling.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: HOME.header-button
+      - extendedWaitUntil:
+          visible: "Switch Project"
+          timeout: 5000
+- tapOn: "Switch Project"
+- tapOn:
+    id: project_card_${PROJECT}
+- extendedWaitUntil:
+    visible:
+      id: HOME.header-button
+    timeout: 30000
+- assertVisible:
+    id: MAIN.map-screen
