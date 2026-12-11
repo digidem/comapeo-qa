@@ -94,6 +94,7 @@
 		"typescript-eslint": "^8.75.0"
 	},
 	"dependencies": {
+		"@clack/prompts": "^1.9.0",
 		"@commander-js/extra-typings": "~15.1.0",
 		"commander": "~15.1.0",
 		"custom-error-creator": "^1.4.0"

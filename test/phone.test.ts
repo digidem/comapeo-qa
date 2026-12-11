@@ -19,7 +19,7 @@ async function phoneWith(script: string, stepTimeoutMs?: number) {
 		appId: 'com.example',
 		flowsDir: dir,
 		outDir: dir,
-		maestro,
+		maestro: { command: maestro, args: [], env: process.env },
 		adb: new Adb(),
 		...(stepTimeoutMs ? { stepTimeoutMs } : {}),
 	})

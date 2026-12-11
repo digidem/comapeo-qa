@@ -7,6 +7,8 @@ export const {
 	PhoneNotReady,
 	ClearDataNotAllowed,
 	CommandFailed,
+	DownloadFailed,
+	ToolsMissing,
 } = createErrorClassesByName([
 	{
 		code: 'STEP_FAILED',
@@ -27,5 +29,11 @@ export const {
 	{
 		code: 'COMMAND_FAILED',
 		message: '{command} exited with {exitCode}: {output}',
+	},
+	{ code: 'DOWNLOAD_FAILED', message: 'Download of {url} failed: {reason}' },
+	{
+		code: 'TOOLS_MISSING',
+		message:
+			'Missing tools ({tools}). Run `comapeo-qa prepare` to download them.',
 	},
 ])

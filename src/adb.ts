@@ -1,5 +1,5 @@
 import { CommandFailed } from './errors.ts'
-import { spawnTracked } from './platform.ts'
+import { capture } from './platform.ts'
 
 export interface AdbDevice {
 	serial: string
@@ -50,26 +50,15 @@ export class Adb {
 	}
 
 	/** Run adb and return stdout. Every call that touches a phone names it with -s. */
-	exec(args: string[]): Promise<string> {
-		const child = spawnTracked(this.#bin, args, { stdio: 'pipe' })
-		let out = ''
-		let err = ''
-		child.stdout?.setEncoding('utf8').on('data', (d: string) => (out += d))
-		child.stderr?.setEncoding('utf8').on('data', (d: string) => (err += d))
-		return new Promise((resolve, reject) => {
-			child.once('error', reject)
-			child.once('close', (code) => {
-				if (code === 0) resolve(out)
-				else
-					reject(
-						new CommandFailed({
-							command: `adb ${args.join(' ')}`,
-							exitCode: String(code),
-							output: (err || out).trim(),
-						}),
-					)
+	async exec(args: string[]): Promise<string> {
+		const { code, stdout, stderr } = await capture(this.#bin, args)
+		if (code !== 0)
+			throw new CommandFailed({
+				command: `adb ${args.join(' ')}`,
+				exitCode: String(code),
+				output: (stderr || stdout).trim(),
 			})
-		})
+		return stdout
 	}
 
 	shell(serial: string, command: string[]): Promise<string> {

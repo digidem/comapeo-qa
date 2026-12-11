@@ -14,6 +14,7 @@ import { deviceName, roleLabel, timestamp } from './names.ts'
 import { MaestroPhone } from './phone.ts'
 import { createContext, type Scenario, type StepRecord } from './scenario.ts'
 import { invite } from './scenarios/invite.ts'
+import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
@@ -31,8 +32,9 @@ export interface RunOptions {
 	allowClearData?: boolean
 	outRoot: string
 	flowsDir?: string
-	adbPath?: string
-	maestroPath?: string
+	/** Tools to use; found with requireTools() when absent. */
+	tools?: Toolset
+	ignoreInstalled?: boolean
 	scenarioOptions?: Record<string, unknown>
 	print?: (line: string) => void
 }
@@ -68,7 +70,11 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 	if (PRODUCTION_APP_IDS.has(opts.appId) && !opts.allowClearData)
 		throw new ClearDataNotAllowed({ appId: opts.appId })
 
-	const adb = new Adb(opts.adbPath)
+	const tools =
+		opts.tools ??
+		(await requireTools({ ignoreInstalled: opts.ignoreInstalled ?? false }))
+	const maestro = maestroLaunch(tools)
+	const adb = new Adb(tools.adb.path)
 	const attached = await adb.devices()
 	for (const serial of opts.serials) {
 		const device = attached.find((d) => d.serial === serial)
@@ -96,7 +102,7 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			appId: opts.appId,
 			flowsDir: opts.flowsDir ?? defaultFlowsDir,
 			outDir,
-			maestro: opts.maestroPath ?? 'maestro',
+			maestro,
 			adb,
 		})
 	})
@@ -123,6 +129,8 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			appVersion,
 		})
 	}
+	for (const t of Object.values(tools))
+		print(`${t.id} ${t.version} (${t.source}): ${t.path}`)
 	for (const p of info)
 		print(
 			`Phone ${p.label}: ${p.model}, Android ${p.android}, ${opts.appId} ${p.appVersion}, named "${p.name}"`,
@@ -164,6 +172,7 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 				ok,
 				failures,
 				phones: info,
+				tools,
 				steps,
 			},
 			null,

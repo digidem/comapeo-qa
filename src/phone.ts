@@ -5,6 +5,7 @@ import path from 'node:path'
 import type { Adb } from './adb.ts'
 import { timestamp } from './names.ts'
 import { killTree, spawnTracked } from './platform.ts'
+import type { Launch } from './tools/resolve.ts'
 
 const DEFAULT_STEP_TIMEOUT_MS = 8 * 60_000
 
@@ -33,7 +34,7 @@ export interface MaestroPhoneOptions {
 	appId: string
 	flowsDir: string
 	outDir: string
-	maestro: string
+	maestro: Launch
 	adb: Adb
 	/** Kill a flow that runs longer than this; Maestro can hang installing its driver. */
 	stepTimeoutMs?: number
@@ -72,6 +73,7 @@ export class MaestroPhone implements Phone {
 			`${this.label}-${timestamp(new Date(started), false)}-${flow}.log`,
 		)
 		const args = [
+			...maestro.args,
 			'--device',
 			serial,
 			'test',
@@ -86,9 +88,9 @@ export class MaestroPhone implements Phone {
 		let code: number | null
 		let timedOut = false
 		try {
-			const child = spawnTracked(maestro, args, {
+			const child = spawnTracked(maestro.command, args, {
 				stdio: ['ignore', fd, fd],
-				env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
+				env: maestro.env,
 			})
 			const timer = setTimeout(() => {
 				timedOut = true
