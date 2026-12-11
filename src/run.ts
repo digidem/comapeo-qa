@@ -17,12 +17,14 @@ import { MaestroPhone } from './phone.ts'
 import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
 import { createContext, type Scenario, type StepRecord } from './scenario.ts'
+import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
 import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 import { atLeast } from './version.ts'
 
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
+	exchange,
 }
 
 /** App ids that may hold real user data. */
