@@ -26,7 +26,7 @@ export function spawnTracked(
 	return child
 }
 
-function killTree(child: ChildProcess): void {
+export function killTree(child: ChildProcess): void {
 	if (child.pid === undefined || child.exitCode !== null) return
 	try {
 		if (isWindows) {

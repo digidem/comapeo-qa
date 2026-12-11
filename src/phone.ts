@@ -4,7 +4,9 @@ import path from 'node:path'
 
 import type { Adb } from './adb.ts'
 import { timestamp } from './names.ts'
-import { spawnTracked } from './platform.ts'
+import { killTree, spawnTracked } from './platform.ts'
+
+const DEFAULT_STEP_TIMEOUT_MS = 8 * 60_000
 
 export type FlowEnv = Record<string, string>
 
@@ -14,6 +16,7 @@ export interface FlowResult {
 	log: string
 	/** Newest screenshot Maestro wrote during a failed flow. */
 	screenshot?: string
+	timedOut?: boolean
 }
 
 export interface Phone {
@@ -32,6 +35,8 @@ export interface MaestroPhoneOptions {
 	outDir: string
 	maestro: string
 	adb: Adb
+	/** Kill a flow that runs longer than this; Maestro can hang installing its driver. */
+	stepTimeoutMs?: number
 }
 
 export class MaestroPhone implements Phone {
@@ -79,24 +84,33 @@ export class MaestroPhone implements Phone {
 		]
 		const fd = openSync(log, 'w')
 		let code: number | null
+		let timedOut = false
 		try {
 			const child = spawnTracked(maestro, args, {
 				stdio: ['ignore', fd, fd],
 				env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
 			})
+			const timer = setTimeout(() => {
+				timedOut = true
+				killTree(child)
+			}, this.#opts.stepTimeoutMs ?? DEFAULT_STEP_TIMEOUT_MS)
 			code = await new Promise<number | null>((resolve, reject) => {
 				child.once('error', reject)
 				child.once('exit', (c) => resolve(c))
-			})
+			}).finally(() => clearTimeout(timer))
 		} finally {
 			closeSync(fd)
 		}
 		const durationMs = Date.now() - started
-		if (code === 0) return { ok: true, durationMs, log }
+		if (code === 0 && !timedOut) return { ok: true, durationMs, log }
 		const screenshot = await newestPng(this.debugDir, started)
-		return screenshot
-			? { ok: false, durationMs, log, screenshot }
-			: { ok: false, durationMs, log }
+		return {
+			ok: false,
+			durationMs,
+			log,
+			...(screenshot ? { screenshot } : {}),
+			...(timedOut ? { timedOut } : {}),
+		}
 	}
 
 	/** Keep the phone awake on USB, wake it and dismiss a lock screen without a PIN. */

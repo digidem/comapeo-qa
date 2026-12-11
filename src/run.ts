@@ -133,7 +133,9 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			const secs = `${Math.round(s.durationMs / 1000)} s`
 			if (s.ok) print(`ok   ${s.phone}  ${s.flow} (${secs})`)
 			else {
-				print(`FAIL ${s.phone}  ${s.flow} (${secs})`)
+				print(
+					`FAIL ${s.phone}  ${s.flow} (${secs}${s.timedOut ? ', timed out' : ''})`,
+				)
 				print(`     log: ${s.log}`)
 				if (s.screenshot) print(`     screenshot: ${s.screenshot}`)
 			}
