@@ -86,7 +86,7 @@ program
 	.option('--ignore-installed', IGNORE_INSTALLED)
 	.option(
 		'--accept-delay <seconds>',
-		'invite: wait before tapping Join',
+		'invite, exchange: wait before tapping Join',
 		seconds,
 	)
 	.action(async (scenario, opts) => {
