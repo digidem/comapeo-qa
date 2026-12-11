@@ -36,7 +36,10 @@ export interface WizardOptions {
 }
 
 /** Typical durations, shown when choosing a scenario. */
-const DURATION: Record<string, string> = { invite: 'about 3 minutes' }
+const DURATION: Record<string, string> = {
+	invite: 'about 3 minutes',
+	exchange: 'about 6 minutes',
+}
 
 function stop(message = 'Stopped. Nothing else was changed.'): never {
 	killAll()
