@@ -1,0 +1,217 @@
+name: Nightly
+
+# Builds comapeo-mobile for x86_64 and runs the scenarios on two emulators.
+# A failed scheduled or manual run opens an issue, or comments on the open one.
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: comapeo-mobile branch, tag or commit to build
+        default: develop
+  pull_request:
+    paths:
+      - .github/workflows/nightly.yml
+      - ci/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build comapeo-mobile ${{ inputs.ref || 'develop' }}
+    # comapeo-mobile's own workflows note the APK build fails on ubuntu-26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      sha: ${{ steps.apk.outputs.sha }}
+    env:
+      # As eas.json's "test" profile: com.comapeo.rc with the app's e2e switches on.
+      APP_VARIANT: releaseCandidate
+      EXPO_PUBLIC_E2E_TEST: 'true'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      HUSKY: '0'
+      # babel.config.js asserts these are set. The Mapbox token ships in the app; it's a secret only to keep it out of git.
+      MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+      COMAPEO_METRICS_URL: https://metrics.invalid
+      COMAPEO_METRICS_API_KEY: ci-dummy
+    defaults:
+      run:
+        working-directory: comapeo-mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: digidem/comapeo-mobile
+          ref: ${{ inputs.ref || 'develop' }}
+          path: comapeo-mobile
+
+      - name: Free disk space
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h /
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: comapeo-mobile/.nvmrc
+          cache: npm
+          cache-dependency-path: comapeo-mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      # Writes the Gradle cache from the default branch only; pull requests read it.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - run: npm ci
+
+      - name: Messages, translations and Intl polyfills
+        run: |
+          npm run extract-messages
+          npm run build:translations
+          npm run build:intl-polyfills
+
+      - name: Prebuild
+        run: |
+          npx expo prebuild -p android --no-install
+          # Report CI crashes under Sentry environment "ci", errors only.
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i -E 's/(com\.comapeo\.core\.sentry\.environment" android:value=")[^"]*/\1ci/; s/(com\.comapeo\.core\.sentry\.tracesSampleRate" android:value=")[^"]*/\10/' $M
+          grep -q 'sentry.environment" android:value="ci"' $M
+          grep -q 'sentry.tracesSampleRate" android:value="0"' $M
+          # targetArmArchsOnly.js pins ndk.abiFilters, which -PreactNativeArchitectures doesn't override.
+          sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a"/abiFilters "x86_64"/' android/app/build.gradle
+          grep -q 'abiFilters "x86_64"' android/app/build.gradle
+
+      - name: Gradle assembleRelease
+        working-directory: comapeo-mobile/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+
+      - name: Check the APK
+        id: apk
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt2
+          $AAPT dump badging $APK | grep -q "package: name='com.comapeo.rc'"
+          unzip -l $APK | awk '{print $4}' | grep '^lib/' > ../libs.txt
+          ! grep -v '^lib/x86_64/' ../libs.txt
+          grep -q 'lib/x86_64/libnode.so' ../libs.txt
+          SHA=$(git rev-parse HEAD)
+          mkdir -p ../apk && cp $APK ../apk/comapeo-rc-x86_64.apk && echo "$SHA" > ../apk/sha.txt
+          echo "sha=$SHA" >> $GITHUB_OUTPUT
+          echo "Built comapeo-mobile [${SHA:0:8}](https://github.com/digidem/comapeo-mobile/commit/$SHA)" >> $GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: comapeo-rc-x86_64
+          path: apk
+          retention-days: 14
+
+  scenario:
+    name: '${{ matrix.scenario }} #${{ matrix.n }}'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [invite, exchange]
+        # Repeats give a flakiness figure; hosted runners are free for public repos.
+        n: [1, 2, 3]
+    env:
+      OUT: ${{ github.workspace }}/out
+      MAESTRO_CLI_NO_ANALYTICS: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: comapeo-rc-x86_64
+          path: apk
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start emulators
+        run: |
+          echo "$ANDROID_HOME/emulator" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH ci/emulators.sh start
+
+      - name: Build comapeo-qa and fetch Maestro
+        run: |
+          npm ci
+          npm run build
+          npm install -g .
+          comapeo-qa prepare
+
+      - name: Wait for the emulators, install the APK, mock GPS
+        run: |
+          ci/emulators.sh ready
+          for s in emulator-5554 emulator-5556; do adb -s $s install -r apk/comapeo-rc-x86_64.apk; done
+          ci/emulators.sh mock-gps
+
+      - name: Run ${{ matrix.scenario }}
+        run: comapeo-qa run ${{ matrix.scenario }} --phones emulator-5554,emulator-5556 --app-id com.comapeo.rc --out $OUT/qa
+
+      - name: Collect
+        if: always()
+        run: |
+          ci/emulators.sh collect
+          for f in $OUT/qa/*/run.json; do
+            node -e 'const r=require(process.argv[1]);const s=r.steps.filter(x=>!x.ok).map(x=>x.phone+" "+x.flow).join(", ");console.log(`${r.ok?"PASS":"FAIL"} ${r.scenario} in ${Math.round((new Date(r.finished)-new Date(r.started))/1000)} s${s?" (failed: "+s+")":""}`)' "$f" >> $GITHUB_STEP_SUMMARY || true
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.scenario }}-${{ matrix.n }}
+          path: out
+          retention-days: 14
+          # Maestro's screenshots and hierarchy are under .maestro/.
+          include-hidden-files: true
+
+  report:
+    name: Report a failure
+    needs: [build, scenario]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.build.outputs.sha }}
+    steps:
+      - name: Open or update the issue
+        run: |
+          RUN=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          FAILED=$(gh run view $GITHUB_RUN_ID --json jobs -q '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "- " + .name' )
+          {
+            echo "Nightly run $(date -u +%F) failed: $RUN"
+            echo
+            if [ -n "$SHA" ]; then echo "comapeo-mobile: https://github.com/digidem/comapeo-mobile/commit/$SHA"; else echo "The build didn't finish."; fi
+            echo
+            echo "$FAILED"
+          } > body.md
+          gh label create nightly-failure --color B60205 --description "The nightly emulator run failed" 2>/dev/null || true
+          NUM=$(gh issue list --state open --label nightly-failure --json number -q '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue comment $NUM --body-file body.md
+          else
+            gh issue create --title "Nightly emulator run failing" --label nightly-failure --body-file body.md
+          fi
