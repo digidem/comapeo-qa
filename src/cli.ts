@@ -107,11 +107,11 @@ program
 		process.exitCode = result.ok ? 0 : 1
 	})
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const)
-	process.once(signal, () => {
-		killAll()
-		process.exit(130)
-	})
+// Maestro and the crash readers run in their own process groups, so nothing
+// else stops them: closing the terminal (SIGHUP) included.
+process.on('exit', killAll)
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
+	process.once(signal, () => process.exit(130))
 
 try {
 	await program.parseAsync()

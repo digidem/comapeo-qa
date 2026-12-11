@@ -1,0 +1,29 @@
+# From the map screen, open and close the first observation in the list
+# CYCLES times. The observation must have a location, so that its screen
+# shows an inset map (OBS.inset-map); closing it unmounts that map, the path
+# of the MapLibre dispose crash (maplibre-native#4710). It closes as soon as
+# the map shows, while it is still loading and rendering.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  CYCLES: ${CYCLES || "50"}
+---
+- tapOn:
+    id: tabBarButtonObservationsList
+- assertVisible:
+    id: OBS.list-scrn
+- repeat:
+    times: ${CYCLES}
+    commands:
+      - tapOn:
+          id: "observationListItem:0"
+      - extendedWaitUntil:
+          visible:
+            id: OBS.inset-map
+          timeout: 15000
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: OBS.list-scrn
+          timeout: 15000
+- tapOn:
+    id: tabBarButtonMap
