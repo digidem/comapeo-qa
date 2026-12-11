@@ -14,6 +14,7 @@ export {
 	type StepRecord,
 } from './scenario.ts'
 export { invite } from './scenarios/invite.ts'
+export type { Toolset } from './tools/resolve.ts'
 export {
 	runScenario,
 	scenarios,

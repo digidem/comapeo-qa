@@ -50,6 +50,8 @@ export async function install(
 				url: archive.url,
 				reason: `expected one folder in the archive, found ${top.length}`,
 			})
+		// A broken earlier install would block the rename.
+		await rm(dest, { recursive: true, force: true })
 		await rename(path.join(staging, top[0] as string), dest)
 		await rm(staging, { recursive: true, force: true })
 	} finally {

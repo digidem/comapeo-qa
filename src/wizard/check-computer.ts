@@ -118,9 +118,7 @@ function clackUi(): Ui {
 				downloading.set(e.id, e.archive.size)
 				bar = clack.progress({ max: 100 })
 				barAt = 0
-				bar.start(
-					`Downloading ${tools[e.id].name} (${mb(e.archive.size)}). It ${tools[e.id].purpose}.`,
-				)
+				bar.start(`Downloading ${tools[e.id].name} (${mb(e.archive.size)})`)
 			} else if (e.type === 'progress' && bar) {
 				const pct = Math.floor((e.received / e.total) * 100)
 				if (pct > barAt) {
