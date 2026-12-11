@@ -24,6 +24,15 @@ export const usbDriverHelp: string[] = isWindows
 		]
 	: []
 
+/** A path typed or dragged into the terminal, without the shell quoting it arrives with. */
+export function droppedPath(raw: string): string {
+	const s = raw.trim()
+	const quoted = /^(['"])(.*)\1$/.exec(s)
+	if (quoted) return quoted[2] ?? ''
+	// Terminals on macOS and Linux escape spaces with a backslash; on Windows a backslash separates folders.
+	return isWindows ? s : s.replace(/\\(.)/g, '$1')
+}
+
 /** Name of Maestro's own launcher script; only used to find an installed Maestro. */
 export const maestroLauncher = isWindows ? 'maestro.bat' : 'maestro'
 
