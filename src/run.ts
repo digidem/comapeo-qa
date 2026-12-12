@@ -18,11 +18,19 @@ import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
 import { createContext, type Scenario, type StepRecord } from './scenario.ts'
 import { invite } from './scenarios/invite.ts'
+import {
+	threePhone,
+	threePhoneMap,
+	threePhoneSync,
+} from './scenarios/three-phone.ts'
 import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 import { atLeast } from './version.ts'
 
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
+	[threePhoneSync.id]: threePhoneSync,
+	[threePhoneMap.id]: threePhoneMap,
+	[threePhone.id]: threePhone,
 }
 
 /** App ids that may hold real user data. */
@@ -220,29 +228,37 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 	const phoneOf = (label: string) => byLabel.get(label) as PhoneInfo
 	const warnings: string[] = []
 	const supported = await supportedVersions(flowsDir)
+	const warn = (message: string) => {
+		warnings.push(message)
+		emit({ type: 'warning', message })
+	}
 	for (const v of new Set(info.map((p) => p.appVersion))) {
 		const w = versionWarning(v, supported)
-		if (w) {
-			warnings.push(w)
-			emit({ type: 'warning', message: w })
-		}
+		if (w) warn(w)
 	}
 
 	const crashLogs = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
-	const { ctx, steps } = createContext(
+	const {
+		ctx,
+		steps,
+		failures: carried,
+	} = createContext(
 		(step) => emit({ type: 'step', phone: phoneOf(step.phone), step }),
 		(message) => emit({ type: 'log', message }),
 		(phone, flow) =>
 			emit({ type: 'step-start', phone: phoneOf(phone.label), flow }),
+		warn,
 	)
 
-	let failures: string[] = []
+	const failures: string[] = []
 	try {
 		await scenario.run(ctx, phones, opts.scenarioOptions ?? {})
 	} catch (err) {
 		if (!(err instanceof StepFailed)) throw err
-		failures = [err.message]
+		failures.push(err.message)
 	}
+	if (carried.length)
+		failures.unshift(new StepFailed({ failures: carried }).message)
 	const finished = new Date()
 
 	// Let the last lines arrive before stopping the readers.
@@ -311,6 +327,10 @@ function linePrinter(print: (line: string) => void) {
 			const s = e.step
 			const secs = `${Math.round(s.durationMs / 1000)} s`
 			if (s.ok) print(`ok   ${s.phone}  ${s.flow} (${secs})`)
+			else if (s.knownBug)
+				print(
+					`KNOWN BUG ${s.phone}  ${s.flow} (${secs}): ${s.knownBug}\n     log: ${s.log}`,
+				)
 			else {
 				print(
 					`FAIL ${s.phone}  ${s.flow} (${secs}${s.timedOut ? ', timed out' : ''})`,
@@ -328,7 +348,7 @@ function linePrinter(print: (line: string) => void) {
 				(Date.parse(r.finished) - Date.parse(r.started)) / 1000,
 			)
 			print(
-				`${r.ok ? 'PASS' : 'FAIL'} ${r.scenario} in ${Math.floor(total / 60)} min ${total % 60} s`,
+				`${r.ok ? 'PASS' : 'FAIL'} ${r.scenario} in ${Math.floor(total / 60)} min ${total % 60} s${r.steps.some((s) => s.knownBug) ? ' (with a known app bug)' : ''}`,
 			)
 			print(`artifacts: ${r.outDir}`)
 			if (r.report) print(`report: ${r.report.html}\nzip: ${r.report.zip}`)

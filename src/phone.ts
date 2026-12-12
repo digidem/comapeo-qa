@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import type { Adb } from './adb.ts'
 import { timestamp } from './names.ts'
+import { wake } from './phones.ts'
 import { killTree, spawnTracked } from './platform.ts'
 import type { Launch } from './tools/resolve.ts'
 
@@ -25,6 +26,10 @@ export interface Phone {
 	readonly label: string
 	readonly name: string
 	run(flow: string, env?: FlowEnv): Promise<FlowResult>
+	/** Stop the app; its data stays. The `home` flow starts it again. */
+	stopApp(): Promise<void>
+	/** Put a file in the phone's Downloads, where its file picker lists it. */
+	addToDownloads(file: string, name: string): Promise<void>
 }
 
 export interface MaestroPhoneOptions {
@@ -60,7 +65,39 @@ export class MaestroPhone implements Phone {
 	}
 
 	run(flow: string, env: FlowEnv = {}): Promise<FlowResult> {
-		const next = this.#queue.then(() => this.#run(flow, env))
+		return this.#enqueue(async () => {
+			// The Moto's screen can sleep mid-run despite staying on over USB.
+			await wake(this.#opts.adb, this.serial).catch(() => {})
+			return this.#run(flow, env)
+		})
+	}
+
+	stopApp(): Promise<void> {
+		const { adb, appId } = this.#opts
+		return this.#enqueue(async () => {
+			await adb.shell(this.serial, ['am', 'force-stop', appId])
+		})
+	}
+
+	addToDownloads(file: string, name: string): Promise<void> {
+		const { adb } = this.#opts
+		const target = `/sdcard/Download/${name}`
+		return this.#enqueue(async () => {
+			await adb.exec(['-s', this.serial, 'push', file, target])
+			// Without a scan the picker's Recent files doesn't show it.
+			await adb.shell(this.serial, [
+				'am',
+				'broadcast',
+				'-a',
+				'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
+				'-d',
+				`file://${target}`,
+			])
+		})
+	}
+
+	#enqueue<T>(task: () => Promise<T>): Promise<T> {
+		const next = this.#queue.then(task)
 		this.#queue = next.catch(() => {})
 		return next
 	}

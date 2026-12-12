@@ -17,7 +17,7 @@ export interface PhoneFacts {
 }
 
 /** Keep the phone awake on USB, wake it and dismiss a lock screen without a PIN. */
-async function wake(adb: Adb, serial: string): Promise<void> {
+export async function wake(adb: Adb, serial: string): Promise<void> {
 	await adb.shell(serial, ['svc', 'power', 'stayon', 'usb'])
 	await adb.shell(serial, ['input', 'keyevent', 'KEYCODE_WAKEUP'])
 	await adb.shell(serial, ['wm', 'dismiss-keyguard'])
