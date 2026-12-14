@@ -114,7 +114,11 @@ function renderHtml(r: RunResult, shots: Set<number>): string {
 		.join('\n')
 	const steps = r.steps
 		.map((s, i) => {
-			return `<tr class="${s.ok ? 'ok' : s.knownBug ? 'known' : 'fail'}"><td>Phone ${esc(s.phone)}</td><td>${esc(describeFlow(s.flow))} <small>(${esc(s.flow)})</small></td><td>${s.ok ? 'passed' : s.knownBug ? `known app bug: ${esc(s.knownBug)}` : s.timedOut ? 'timed out' : 'failed'}</td><td>${secs(s.durationMs)}</td></tr>${
+			return `<tr class="${s.ok ? 'ok' : s.knownBug ? 'known noted' : 'fail'}"><td>Phone ${esc(s.phone)}</td><td>${esc(describeFlow(s.flow))} <small>(${esc(s.flow)})</small></td><td>${s.ok ? 'passed' : s.knownBug ? 'known app bug' : s.timedOut ? 'timed out' : 'failed'}</td><td>${secs(s.durationMs)}</td></tr>${
+				s.knownBug
+					? `\n<tr class="known"><td></td><td colspan="3">${esc(s.knownBug)}</td></tr>`
+					: ''
+			}${
 				shots.has(i)
 					? `\n<tr><td colspan="4"><img alt="Phone ${esc(s.phone)} when ${esc(s.flow)} failed" src="${SHOT}${i}@@"></td></tr>`
 					: ''
@@ -146,6 +150,7 @@ table { border-collapse: collapse; margin: 1rem 0 }
 td { border-bottom: 1px solid #ddd; padding: .3rem .8rem .3rem 0; vertical-align: top }
 tr.fail td { color: #a00 }
 tr.known td { color: #850 }
+tr.noted td { border-bottom: 0 }
 img { max-height: 32rem; border: 1px solid #ccc }
 .result { font-size: 1.3rem; font-weight: bold }
 .warn { background: #fff3cd; padding: .5rem }

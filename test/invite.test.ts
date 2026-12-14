@@ -21,14 +21,10 @@ test('invite: order and values', async () => {
 		idx(events, 'end B onboarding') < idx(events, 'start A create-project'),
 	)
 	assert.ok(
-		idx(events, 'end A create-project') <
-			idx(events, 'start B wait-for-invite'),
+		idx(events, 'end A create-project') < idx(events, 'start B join-invite'),
 	)
 	assert.ok(
-		idx(events, 'start A send-invite') < idx(events, 'end B wait-for-invite'),
-	)
-	assert.ok(
-		idx(events, 'end B wait-for-invite') < idx(events, 'start B accept-invite'),
+		idx(events, 'start A send-invite') < idx(events, 'end B join-invite'),
 	)
 	assert.match(
 		events[idx(events, 'start A onboarding')]!,
@@ -42,11 +38,8 @@ test('invite: order and values', async () => {
 		events[idx(events, 'start A create-project')]!,
 	)?.[1]
 	assert.ok(project)
-	assert.match(
-		events[idx(events, 'start B accept-invite')]!,
-		new RegExp(project),
-	)
-	assert.equal(steps.length, 6)
+	assert.match(events[idx(events, 'start B join-invite')]!, new RegExp(project))
+	assert.equal(steps.length, 5)
 	assert.ok(steps.every((s) => s.ok))
 })
 
@@ -68,10 +61,10 @@ test('invite: a failed onboarding stops before create-project', async () => {
 test("invite: A's send failing still lets B finish accepting", async () => {
 	const events: string[] = []
 	const a = fakePhone('A', events, new Set(['send-invite']))
-	const b = fakePhone('B', events, undefined, { 'wait-for-invite': 10 })
+	const b = fakePhone('B', events, undefined, { 'join-invite': 10 })
 	const { ctx, steps } = createContext(() => {})
 	await assert.rejects(invite.run(ctx, [a, b], {}), /send-invite on phone A/)
-	assert.ok(idx(events, 'end B accept-invite') >= 0)
+	assert.ok(idx(events, 'end B join-invite') >= 0)
 	assert.deepEqual(
 		steps.filter((s) => !s.ok).map((s) => `${s.phone} ${s.flow}`),
 		['A send-invite'],
