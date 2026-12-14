@@ -1,0 +1,52 @@
+name: Tools
+
+# Downloads adb, Java and Maestro as a tester's computer would, and checks
+# Maestro starts. Phones aren't attached here; that check stays manual.
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        src/tools/**,
+        src/platform.ts,
+        src/wizard/check-computer.ts,
+        .github/workflows/tools.yml,
+      ]
+  pull_request:
+    paths:
+      [
+        src/tools/**,
+        src/platform.ts,
+        src/wizard/check-computer.ts,
+        .github/workflows/tools.yml,
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The runner context isn't available in a job's env, so set it here.
+      - name: Use an empty cache
+        shell: bash
+        run: echo "COMAPEO_QA_CACHE=$RUNNER_TEMP/comapeo-qa-cache" >> "$GITHUB_ENV"
+      - name: Download every tool, ignoring the runner's own
+        run: node src/cli.ts prepare --ignore-installed
+      - name: Ready again from the cache, without downloading
+        run: node src/cli.ts doctor --ignore-installed
+      - name: Use the runner's installed tools where new enough
+        run: node src/cli.ts doctor

@@ -15,7 +15,7 @@ import {
 import { DownloadFailed, InstallFailed } from '../errors.ts'
 import { describeFlow } from '../flow-names.ts'
 import { inspectPhone, type PhoneFacts, phoneProblems } from '../phones.ts'
-import { killAll, usbDriverHelp } from '../platform.ts'
+import { droppedPath, killAll, usbDriverHelp } from '../platform.ts'
 import {
 	clockTime,
 	defaultFlowsDir,
@@ -38,6 +38,7 @@ export interface WizardOptions {
 /** Typical durations, shown when choosing a scenario. */
 const DURATION: Record<string, string> = {
 	invite: 'about 3 minutes',
+	exchange: 'about 6 minutes',
 	'three-phone-sync': 'about 15 minutes',
 	'three-phone-map': 'about 13 minutes',
 	'three-phone': 'about 25 minutes',
@@ -289,11 +290,7 @@ async function buildFile(pick: string, releases: Release[]): Promise<string> {
 				message: 'Path to the APK (you can drag the file into this window)',
 			}),
 		)
-		// Dragged files arrive quoted or with backslash-escaped spaces.
-		const file = raw
-			.trim()
-			.replace(/^['"]|['"]$/g, '')
-			.replace(/\\(.)/g, '$1')
+		const file = droppedPath(raw)
 		if (await stat(file).catch(() => undefined)) return file
 		clack.log.error(`There's no file at ${file}`)
 	}

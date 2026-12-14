@@ -17,6 +17,7 @@ import { MaestroPhone } from './phone.ts'
 import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
 import { createContext, type Scenario, type StepRecord } from './scenario.ts'
+import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
 import {
 	threePhone,
@@ -28,6 +29,7 @@ import { atLeast } from './version.ts'
 
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
+	exchange,
 	[threePhoneSync.id]: threePhoneSync,
 	[threePhoneMap.id]: threePhoneMap,
 	[threePhone.id]: threePhone,
