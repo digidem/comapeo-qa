@@ -39,6 +39,7 @@ export interface WizardOptions {
 const DURATION: Record<string, string> = {
 	invite: 'about 3 minutes',
 	exchange: 'about 6 minutes',
+	map: 'about 6 minutes',
 	'three-phone-sync': 'about 15 minutes',
 	'three-phone-map': 'about 13 minutes',
 	'three-phone': 'about 25 minutes',
