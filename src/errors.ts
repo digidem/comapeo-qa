@@ -15,8 +15,7 @@ export const {
 } = createErrorClassesByName([
 	{
 		code: 'STEP_FAILED',
-		message: (p: { failures: string[] }) =>
-			`Step failed: ${p.failures.join(', ')}`,
+		message: 'Step failed: {step}',
 	},
 	{ code: 'UNKNOWN_SCENARIO', message: 'Unknown scenario "{id}"' },
 	{

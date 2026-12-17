@@ -4,7 +4,6 @@ const phrases: Record<string, string> = {
 	'wait-for-invite': 'waiting for the invite',
 	'accept-invite': 'accepting the invite',
 	'send-invite': 'sending the invite',
-	'send-invite-settles': 'sending the invite',
 	'open-invite': 'opening the invite screen',
 	'join-invite': 'joining the project',
 	'create-observation': 'adding an observation',

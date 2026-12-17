@@ -16,7 +16,12 @@ import { deviceName, roleLabel, timestamp } from './names.ts'
 import { MaestroPhone } from './phone.ts'
 import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
-import { createContext, type Scenario, type StepRecord } from './scenario.ts'
+import {
+	createContext,
+	describeStep,
+	type Scenario,
+	type StepRecord,
+} from './scenario.ts'
 import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
 import {
@@ -240,27 +245,19 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 	}
 
 	const crashLogs = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
-	const {
-		ctx,
-		steps,
-		failures: carried,
-	} = createContext(
+	const { ctx, steps } = createContext(
 		(step) => emit({ type: 'step', phone: phoneOf(step.phone), step }),
 		(message) => emit({ type: 'log', message }),
 		(phone, flow) =>
 			emit({ type: 'step-start', phone: phoneOf(phone.label), flow }),
-		warn,
 	)
 
-	const failures: string[] = []
 	try {
 		await scenario.run(ctx, phones, opts.scenarioOptions ?? {})
 	} catch (err) {
 		if (!(err instanceof StepFailed)) throw err
-		failures.push(err.message)
 	}
-	if (carried.length)
-		failures.unshift(new StepFailed({ failures: carried }).message)
+	const failures = steps.filter((s) => !s.ok).map(describeStep)
 	const finished = new Date()
 
 	// Let the last lines arrive before stopping the readers.
@@ -329,10 +326,6 @@ function linePrinter(print: (line: string) => void) {
 			const s = e.step
 			const secs = `${Math.round(s.durationMs / 1000)} s`
 			if (s.ok) print(`ok   ${s.phone}  ${s.flow} (${secs})`)
-			else if (s.knownBug)
-				print(
-					`KNOWN BUG ${s.phone}  ${s.flow} (${secs}): ${s.knownBug}\n     log: ${s.log}`,
-				)
 			else {
 				print(
 					`FAIL ${s.phone}  ${s.flow} (${secs}${s.timedOut ? ', timed out' : ''})`,
@@ -350,7 +343,7 @@ function linePrinter(print: (line: string) => void) {
 				(Date.parse(r.finished) - Date.parse(r.started)) / 1000,
 			)
 			print(
-				`${r.ok ? 'PASS' : 'FAIL'} ${r.scenario} in ${Math.floor(total / 60)} min ${total % 60} s${r.steps.some((s) => s.knownBug) ? ' (with a known app bug)' : ''}`,
+				`${r.ok ? 'PASS' : 'FAIL'} ${r.scenario} in ${Math.floor(total / 60)} min ${total % 60} s`,
 			)
 			print(`artifacts: ${r.outDir}`)
 			if (r.report) print(`report: ${r.report.html}\nzip: ${r.report.zip}`)

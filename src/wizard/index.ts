@@ -478,20 +478,14 @@ async function runChosen(
 			running.delete(e.phone.label)
 			const st = e.step
 			const line = `${title(e.phone.label)}: ${describeFlow(st.flow)}… ${
-				st.ok
-					? 'done'
-					: st.knownBug
-						? 'hit a known app bug'
-						: st.timedOut
-							? 'stopped responding'
-							: 'FAILED'
+				st.ok ? 'done' : st.timedOut ? 'stopped responding' : 'FAILED'
 			} in ${Math.round(st.durationMs / 1000)} s`
 			if (spinning) {
-				if (st.ok || st.knownBug) s.stop(line)
+				if (st.ok) s.stop(line)
 				else s.error(line)
 				spinning = false
 			} else if (st.ok) clack.log.success(line)
-			else (st.knownBug ? clack.log.warn : clack.log.error)(line)
+			else clack.log.error(line)
 			refresh()
 		} else if (e.type === 'warning') clack.log.warn(e.message)
 		else if (e.type === 'log') clack.log.info(e.message)
@@ -510,12 +504,7 @@ async function runChosen(
 // Screen 7
 
 function report(r: RunResult): void {
-	for (const s of r.steps)
-		if (s.knownBug)
-			clack.log.warn(
-				`Phone ${s.phone} hit an app bug we already know about, so it doesn't count as a failure: ${s.knownBug}`,
-			)
-	const failed = r.steps.filter((s) => !s.ok && !s.knownBug)
+	const failed = r.steps.filter((s) => !s.ok)
 	if (r.ok) clack.log.success('Passed.')
 	else {
 		for (const f of failed) {
