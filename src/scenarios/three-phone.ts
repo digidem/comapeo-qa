@@ -1,13 +1,7 @@
-import { fileURLToPath } from 'node:url'
-
 import { deviceName, timestamp } from '../names.ts'
 import type { Phone } from '../phone.ts'
 import type { Scenario, ScenarioContext } from '../scenario.ts'
-
-const MAP_FILE = 'lab-map.smp'
-
-const IMPORT_NOTE =
-	"Phone A picks a map file in Android's file picker. Only the Samsung A14's picker has been checked, so make it Phone A if you have one."
+import { IMPORT_NOTE, importMap, shareMap } from './map.ts'
 
 interface Team {
 	ctx: ScenarioContext
@@ -99,25 +93,13 @@ const sync: Stage = async ({ ctx, a, b, c }) => {
 
 /** A imports a map and sends it to B, who forwards it to C. */
 const map: Stage = async ({ ctx, a, b, c }) => {
-	const send = async (from: Phone, to: Phone) => {
-		await ctx.parallel(
-			() => ctx.step(to, 'receive-map', { SENDER_NAME: from.name }),
-			() => ctx.step(from, 'send-map', { PEER_NAME: to.name }),
-		)
-		await ctx.step(to, 'home')
-		await ctx.step(to, 'check-map')
-	}
-
-	await a.addToDownloads(
-		fileURLToPath(import.meta.resolve('@comapeo/fallback-smp')),
-		MAP_FILE,
+	await ctx.parallel(
+		() => importMap(ctx, a),
+		() => home(ctx, b, c),
 	)
-	await home(ctx, a, b, c)
-	await ctx.step(a, 'import-map', { MAP_FILE })
-	await ctx.step(a, 'home')
-	await send(a, b)
+	await shareMap(ctx, a, b)
 	await ctx.step(b, 'home')
-	await send(b, c)
+	await shareMap(ctx, b, c)
 }
 
 /** A and B act on C at once. Needs both as coordinators with a custom map. */

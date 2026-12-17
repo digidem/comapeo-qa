@@ -24,6 +24,7 @@ import {
 } from './scenario.ts'
 import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
+import { map } from './scenarios/map.ts'
 import {
 	threePhone,
 	threePhoneMap,
@@ -35,6 +36,7 @@ import { atLeast } from './version.ts'
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
 	exchange,
+	map,
 	[threePhoneSync.id]: threePhoneSync,
 	[threePhoneMap.id]: threePhoneMap,
 	[threePhone.id]: threePhone,
