@@ -5,7 +5,7 @@ import type { Scenario } from '../scenario.ts'
 export const membership: Scenario = {
 	id: 'membership',
 	title: 'Membership: B declines, then joins, and A removes B',
-	minutes: 7,
+	minutes: 6,
 	phones: { min: 2, max: 2 },
 	async run(ctx, [a, b]) {
 		if (!a || !b) throw new Error('membership needs two phones')

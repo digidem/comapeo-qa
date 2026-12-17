@@ -122,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [exchange, map, three-phone]
+        scenario: [exchange, map, membership, three-phone]
         # Repeats give a flakiness figure; hosted runners are free for public repos.
         n: [1, 2]
     env:
