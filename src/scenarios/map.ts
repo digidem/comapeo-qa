@@ -34,6 +34,7 @@ export async function shareMap(ctx: ScenarioContext, from: Phone, to: Phone) {
 export const map: Scenario<InviteOptions> = {
 	id: 'map',
 	title: 'Map: A imports a map and shares it with B',
+	minutes: 6,
 	note: IMPORT_NOTE,
 	phones: { min: 2, max: 2 },
 	async run(ctx, phones, options) {

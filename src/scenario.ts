@@ -25,6 +25,8 @@ export interface Scenario<Options = Record<string, never>> {
 	title: string
 	/** Something to know before choosing which phone is which. */
 	note?: string
+	/** Typical duration, shown when choosing a scenario. */
+	minutes: number
 	phones: { min: number; max: number }
 	run(ctx: ScenarioContext, phones: Phone[], options: Options): Promise<void>
 }

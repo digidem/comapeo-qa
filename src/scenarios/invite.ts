@@ -10,6 +10,7 @@ export type InviteOptions = {
 export const invite: Scenario<InviteOptions> = {
 	id: 'invite',
 	title: 'Invite: A creates a project and invites B',
+	minutes: 3,
 	phones: { min: 2, max: 2 },
 	async run(ctx, [a, b], { acceptDelay = 0 }) {
 		if (!a || !b) throw new Error('invite needs two phones')

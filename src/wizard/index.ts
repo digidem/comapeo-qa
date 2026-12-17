@@ -35,16 +35,6 @@ export interface WizardOptions {
 	ignoreInstalled?: boolean
 }
 
-/** Typical durations, shown when choosing a scenario. */
-const DURATION: Record<string, string> = {
-	invite: 'about 3 minutes',
-	exchange: 'about 6 minutes',
-	map: 'about 6 minutes',
-	'three-phone-sync': 'about 15 minutes',
-	'three-phone-map': 'about 13 minutes',
-	'three-phone': 'about 25 minutes',
-}
-
 function stop(message = 'Stopped. Nothing else was changed.'): never {
 	killAll()
 	clack.cancel(message)
@@ -410,7 +400,7 @@ async function chooseScenario(phones: PhoneFacts[]): Promise<Chosen> {
 			options: fits.map((s) => ({
 				value: s.id,
 				label: s.title,
-				hint: `${s.phones.min === s.phones.max ? s.phones.min : `${s.phones.min}+`} phones, ${DURATION[s.id] ?? 'a few minutes'}`,
+				hint: `${s.phones.min === s.phones.max ? s.phones.min : `${s.phones.min}+`} phones, about ${s.minutes} minutes`,
 			})),
 		}),
 	)

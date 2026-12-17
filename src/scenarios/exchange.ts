@@ -8,6 +8,7 @@ const CATEGORY_B = 'Animal'
 export const exchange: Scenario<InviteOptions> = {
 	id: 'exchange',
 	title: 'Exchange: A and B each add an observation and sync both ways',
+	minutes: 6,
 	phones: { min: 2, max: 2 },
 	async run(ctx, phones, options) {
 		const [a, b] = phones

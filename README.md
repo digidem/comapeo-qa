@@ -52,6 +52,7 @@ The tools are cached in `~/Library/Caches/comapeo-qa` on macOS, `%LOCALAPPDATA%\
 | `invite`           | 2      | Phone A creates a project and invites Phone B, who joins.                              |
 | `exchange`         | 2      | After the invite, each phone adds an observation and both sync.                        |
 | `map`              | 2      | After the invite, A imports a custom map and shares it with B.                         |
+| `membership`       | 2      | B declines A's invite, accepts a second one, then A removes B and B is told.           |
 | `three-phone-sync` | 3      | B, once invited, invites C. A's data reaches C through B, then all three sync at once. |
 | `three-phone-map`  | 3      | A shares a custom map with B, who passes it on to C.                                   |
 | `three-phone`      | 3      | Both of the above, then A and B invite the same phone and offer it maps at once.       |

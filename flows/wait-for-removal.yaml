@@ -1,0 +1,16 @@
+# Wait to be told this device was removed from PROJECT_NAME, then carry on
+# without it.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  PROJECT_NAME: ${PROJECT_NAME || ".+"}
+---
+- extendedWaitUntil:
+    visible: "(?i)this device removed from.*"
+    timeout: 120000
+- assertVisible: ${PROJECT_NAME}
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible: ${PROJECT_NAME}
+    timeout: 30000
+- assertVisible:
+    id: MAIN.map-screen
