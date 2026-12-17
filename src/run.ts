@@ -246,7 +246,8 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 		if (w) warn(w)
 	}
 
-	const crashLogs = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
+	const followers = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
+	let crashLogs: string[]
 	const { ctx, steps } = createContext(
 		(step) => emit({ type: 'step', phone: phoneOf(step.phone), step }),
 		(message) => emit({ type: 'log', message }),
@@ -258,15 +259,17 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 		await scenario.run(ctx, phones, opts.scenarioOptions ?? {})
 	} catch (err) {
 		if (!(err instanceof StepFailed)) throw err
+	} finally {
+		// Let the last lines arrive before stopping the readers.
+		await sleep(1000)
+		crashLogs = await Promise.all(followers.map((f) => f.stop()))
 	}
 	const failures = steps.filter((s) => !s.ok).map(describeStep)
 	const finished = new Date()
 
-	// Let the last lines arrive before stopping the readers.
-	await sleep(1000)
 	const crashes: PhoneCrash[] = []
 	for (const [i, p] of info.entries()) {
-		const log = await (crashLogs[i] as { stop(): Promise<string> }).stop()
+		const log = crashLogs[i] as string
 		if (log.trim())
 			await writeFile(path.join(outDir, `${p.label}-crash.txt`), log)
 		const found = parseCrashes(log, opts.appId, p.clockAtStart)

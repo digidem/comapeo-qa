@@ -99,6 +99,7 @@ export class Adb {
 				{ stdio: 'pipe' },
 			)
 			current = child
+			partial = ''
 			child.on('error', () => {})
 			child.stdout?.setEncoding('utf8').on('data', (d: string) => {
 				const parts = (partial + d).split('\n')
@@ -124,7 +125,7 @@ export class Adb {
 				stopped = true
 				if (current) killTree(current)
 				await loop
-				if (partial) lines.push(partial)
+				if (partial && !seen.has(partial)) lines.push(partial)
 				return lines.join('\n')
 			},
 		}
