@@ -1,7 +1,7 @@
 {
 	"name": "@comapeo/qa",
 	"version": "0.0.0",
-	"description": "Guided tool for running CoMapeo mobile's multi-phone e2e scenarios on Android phones",
+	"description": "Guided tool for running CoMapeo mobile's multi-phone e2e scenarios on Android phones and iOS simulators",
 	"keywords": [],
 	"license": "MIT",
 	"author": "Awana Digital",

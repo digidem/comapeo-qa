@@ -17,7 +17,9 @@ function seconds(value: string): number {
 
 const program = new Command()
 	.name('comapeo-qa')
-	.description("Run CoMapeo mobile's multi-phone scenarios on Android phones")
+	.description(
+		"Run CoMapeo mobile's multi-phone scenarios on Android phones and iOS simulators",
+	)
 	// The wizard's own --out must not swallow the subcommands' --out.
 	.enablePositionalOptions()
 
