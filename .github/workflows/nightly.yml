@@ -1,6 +1,6 @@
 name: Nightly
 
-# Builds comapeo-mobile for x86_64 and runs the scenarios on emulators.
+# Builds comapeo-mobile for x86_64 and runs the two-phone scenarios on emulators.
 # A failed scheduled or manual run opens an issue, or comments on the open one.
 
 on:
@@ -120,16 +120,16 @@ jobs:
     name: '${{ matrix.scenario }} #${{ matrix.n }}'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        scenario: [exchange, map, membership, three-phone]
+        # Two phones only: three emulators overload a hosted runner.
+        scenario: [exchange, map, membership]
         # Repeats give a flakiness figure; hosted runners are free for public repos.
         n: [1, 2]
     env:
       OUT: ${{ github.workspace }}/out
-      COUNT: ${{ startsWith(matrix.scenario, 'three-phone') && 3 || 2 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

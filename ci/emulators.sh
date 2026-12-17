@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Android emulators on one GitHub-hosted runner, for the nightly workflow.
+# Two Android emulators on one GitHub-hosted runner, for the nightly workflow.
 # Usage: ci/emulators.sh serials|start|ready|install <apk>|mock-gps|collect.
-# COUNT is how many (default 2); OUT is the output folder.
+# OUT is the output folder.
 set -euo pipefail
 
-SERIALS=()
-for i in $(seq 0 $((${COUNT:-2} - 1))); do SERIALS+=("emulator-$((5554 + i * 2))"); done
+SERIALS=(emulator-5554 emulator-5556)
 IMAGE="system-images;android-34;google_apis;x86_64"
 OUT=${OUT:?set OUT}
 mkdir -p "$OUT"
