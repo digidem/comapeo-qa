@@ -1,0 +1,13 @@
+# Coordinator: on the Team screen, remove MEMBER from the project.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  MEMBER: ${MEMBER}
+---
+- tapOn: ${MEMBER}
+- tapOn: Remove Device
+- tapOn: Remove & Notify
+- extendedWaitUntil:
+    visible: Device removed.
+    timeout: 30000
+- tapOn: Return to Team
+- assertVisible: Past Collaborators

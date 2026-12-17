@@ -1,0 +1,10 @@
+# Invitee: wait for an invite to PROJECT_NAME and decline it.
+appId: ${APP_ID || "com.comapeo"}
+env:
+  PROJECT_NAME: ${PROJECT_NAME || ".+"}
+---
+- runFlow: wait-for-invite.yaml
+- tapOn: Decline
+- extendedWaitUntil:
+    notVisible: ${PROJECT_NAME}
+    timeout: 15000

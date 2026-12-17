@@ -25,6 +25,7 @@ import {
 import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
 import { map } from './scenarios/map.ts'
+import { membership } from './scenarios/membership.ts'
 import {
 	threePhone,
 	threePhoneMap,
@@ -33,14 +34,20 @@ import {
 import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 import { atLeast } from './version.ts'
 
-export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
-	invite,
-	exchange,
-	map,
-	[threePhoneSync.id]: threePhoneSync,
-	[threePhoneMap.id]: threePhoneMap,
-	[threePhone.id]: threePhone,
-}
+export const scenarios: Record<
+	string,
+	Scenario<Record<string, unknown>>
+> = Object.fromEntries(
+	[
+		invite,
+		exchange,
+		map,
+		membership,
+		threePhoneSync,
+		threePhoneMap,
+		threePhone,
+	].map((s) => [s.id, s]),
+)
 
 /** App ids that may hold real user data. */
 export const PRODUCTION_APP_IDS = new Set(['com.comapeo'])
