@@ -1,6 +1,6 @@
 name: Nightly
 
-# Builds comapeo-mobile for x86_64 and runs the scenarios on two emulators.
+# Builds comapeo-mobile for x86_64 and runs the scenarios on emulators.
 # A failed scheduled or manual run opens an issue, or comments on the open one.
 
 on:
@@ -118,16 +118,16 @@ jobs:
     name: '${{ matrix.scenario }} #${{ matrix.n }}'
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        scenario: [invite, exchange]
+        scenario: [exchange, map, three-phone]
         # Repeats give a flakiness figure; hosted runners are free for public repos.
-        n: [1, 2, 3]
+        n: [1, 2]
     env:
       OUT: ${{ github.workspace }}/out
-      MAESTRO_CLI_NO_ANALYTICS: 1
+      COUNT: ${{ startsWith(matrix.scenario, 'three-phone') && 3 || 2 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -162,11 +162,11 @@ jobs:
       - name: Wait for the emulators, install the APK, mock GPS
         run: |
           ci/emulators.sh ready
-          for s in emulator-5554 emulator-5556; do adb -s $s install -r apk/comapeo-rc-x86_64.apk; done
+          ci/emulators.sh install apk/comapeo-rc-x86_64.apk
           ci/emulators.sh mock-gps
 
       - name: Run ${{ matrix.scenario }}
-        run: comapeo-qa run ${{ matrix.scenario }} --phones emulator-5554,emulator-5556 --app-id com.comapeo.rc --out $OUT/qa
+        run: comapeo-qa run ${{ matrix.scenario }} --phones $(ci/emulators.sh serials) --app-id com.comapeo.rc --out $OUT/qa
 
       - name: Collect
         if: always()

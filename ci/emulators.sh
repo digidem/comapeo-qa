@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# Two Android emulators on one GitHub-hosted runner, for the nightly workflow.
-# Usage: ci/emulators.sh start|ready|mock-gps|collect. OUT is the output folder.
+# Android emulators on one GitHub-hosted runner, for the nightly workflow.
+# Usage: ci/emulators.sh serials|start|ready|install <apk>|mock-gps|collect.
+# COUNT is how many (default 2); OUT is the output folder.
 set -euo pipefail
 
-SERIALS=(emulator-5554 emulator-5556)
+SERIALS=()
+for i in $(seq 0 $((${COUNT:-2} - 1))); do SERIALS+=("emulator-$((5554 + i * 2))"); done
 IMAGE="system-images;android-34;google_apis;x86_64"
 OUT=${OUT:?set OUT}
 mkdir -p "$OUT"
 
 start() {
 	sdkmanager --install emulator "$IMAGE" >/dev/null
-	for n in a b; do
-		echo no | avdmanager create avd -n $n -k "$IMAGE" --force >/dev/null
-	done
 	local opts="-no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048"
 	date +%s >"$OUT/emu-start"
-	# API 31+ puts every emulator on the host on one simulated Wi-Fi (netsim), so the two see each other.
-	nohup emulator @a -port 5554 $opts >"$OUT/emu-a.log" 2>&1 &
-	nohup emulator @b -port 5556 $opts >"$OUT/emu-b.log" 2>&1 &
+	# API 31+ puts every emulator on the host on one simulated Wi-Fi (netsim), so they see each other.
+	for s in "${SERIALS[@]}"; do
+		echo no | avdmanager create avd -n "$s" -k "$IMAGE" --force >/dev/null
+		nohup emulator "@$s" -port "${s#emulator-}" $opts >"$OUT/$s.log" 2>&1 &
+	done
 }
 
 ready() {
@@ -33,7 +34,12 @@ ready() {
 		[ -n "$ip" ] || { echo "$s has no Wi-Fi address"; return 1; }
 		echo "$s booted, wlan0 up"
 	done
-	echo "both ready $(($(date +%s) - $(cat "$OUT/emu-start"))) s after start"
+	echo "all ready $(($(date +%s) - $(cat "$OUT/emu-start"))) s after start"
+}
+
+install() {
+	local s
+	for s in "${SERIALS[@]}"; do adb -s "$s" install -r "$1"; done
 }
 
 # The emulator's GNSS HAL can deadlock system_server when GPS stops, and the watchdog
@@ -64,12 +70,14 @@ collect() {
 }
 
 case ${1:-} in
+serials) (IFS=,; echo "${SERIALS[*]}") ;;
 start) start ;;
 ready) ready ;;
+install) install "$2" ;;
 mock-gps) mock_gps ;;
 collect) collect ;;
 *)
-	echo "usage: $0 start|ready|mock-gps|collect" >&2
+	echo "usage: $0 serials|start|ready|install <apk>|mock-gps|collect" >&2
 	exit 2
 	;;
 esac
