@@ -64,13 +64,13 @@ A step that fails ends the scenario. Two known app bugs can cause that now and t
 
 ## iOS simulators
 
-On a Mac with Xcode, `run` also takes booted iOS simulators, named by UDID (`xcrun simctl list devices booted`). They find each other over the Mac's own network. Install a simulator build of CoMapeo on each first; comapeo-mobile's `npm run build:ios:e2e` makes one.
+On a Mac with Xcode, `run` also takes booted iOS simulators, named by UDID (`xcrun simctl list devices booted`). They find each other over the Mac's own network. Install a simulator build of CoMapeo on each first: in comapeo-mobile, `npm run prebuild:ios:e2e` and `npm run build:ios:e2e` make one. With Xcode 27 the second also needs `IPHONEOS_DEPLOYMENT_TARGET=16.4` added to its `xcodebuild` command.
 
 ```sh
 comapeo-qa run exchange --phones <UDID>,<UDID> --app-id app.comapeo.rc
 ```
 
-The map scenarios need Android, because they choose a file in the phone's file picker. The wizard and real iPhones aren't supported.
+The map scenarios need Android, because they choose a file in the phone's file picker. The wizard and real iPhones aren't supported. It has been tried on iPhone 17 simulators with iOS 26.5; other screen sizes may not work, because one button is tapped by its position.
 
 ## Nightly runs
 
