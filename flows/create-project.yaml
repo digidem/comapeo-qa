@@ -3,15 +3,14 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   PROJECT_NAME: ${PROJECT_NAME || "Lab Project"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Collaborate
-- tapOn: Start New Project
-- tapOn: Next
+- tapOn: (.*, )?Start New Project(, .*)?
+- tapOn: (.*, )?Next(, .*)?
 - tapOn:
     id: PROJECT.name-inp
 - inputText: ${PROJECT_NAME}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn:
     id: PROJECT.create-btn
 - tapOn: "No, Skip for Now"

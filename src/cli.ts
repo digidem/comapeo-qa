@@ -17,7 +17,9 @@ function seconds(value: string): number {
 
 const program = new Command()
 	.name('comapeo-qa')
-	.description("Run CoMapeo mobile's multi-phone scenarios on Android phones")
+	.description(
+		"Run CoMapeo mobile's multi-phone scenarios on Android phones and iOS simulators",
+	)
 	// The wizard's own --out must not swallow the subcommands' --out.
 	.enablePositionalOptions()
 
@@ -74,7 +76,7 @@ program
 	.argument('<scenario>', `one of: ${Object.keys(scenarios).join(', ')}`)
 	.requiredOption(
 		'--phones <serials>',
-		'adb serials, comma-separated, in role order (A, B, …)',
+		'adb serials, or UDIDs of booted iOS simulators, comma-separated, in role order (A, B, …)',
 	)
 	.requiredOption('--app-id <id>', 'app id to test, e.g. com.comapeo.rc')
 	.option(

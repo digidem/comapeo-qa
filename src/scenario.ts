@@ -28,6 +28,8 @@ export interface Scenario<Options = Record<string, never>> {
 	/** Typical duration, shown when choosing a scenario. */
 	minutes: number
 	phones: { min: number; max: number }
+	/** Picks a file on a phone, which only the Android flows can do. */
+	androidOnly?: boolean
 	run(ctx: ScenarioContext, phones: Phone[], options: Options): Promise<void>
 }
 

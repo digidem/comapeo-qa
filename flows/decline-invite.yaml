@@ -4,7 +4,7 @@ env:
   PROJECT_NAME: ${PROJECT_NAME || ".+"}
 ---
 - runFlow: wait-for-invite.yaml
-- tapOn: Decline
+- tapOn: (.*, )?Decline(, .*)?
 - extendedWaitUntil:
     notVisible: ${PROJECT_NAME}
     timeout: 15000

@@ -3,11 +3,11 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   MEMBER: ${MEMBER}
 ---
-- tapOn: ${MEMBER}
-- tapOn: Remove Device
-- tapOn: Remove & Notify
+- tapOn: .*${MEMBER}.*
+- tapOn: (.*, )?Remove Device(, .*)?
+- tapOn: (.*, )?Remove & Notify(, .*)?
 - extendedWaitUntil:
     visible: Device removed.
     timeout: 30000
-- tapOn: Return to Team
+- tapOn: (.*, )?Return to Team(, .*)?
 - assertVisible: Past Collaborators

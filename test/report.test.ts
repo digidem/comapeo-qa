@@ -53,7 +53,7 @@ async function fakeRun(): Promise<RunResult> {
 				serial: 'TEST0001AAA',
 				manufacturer: 'samsung',
 				model: 'SM-X100',
-				android: '14',
+				os: 'Android 14',
 				appVersion: '14.2',
 				ownerNames: ['QUJD'],
 				ip: '192.168.1.23',

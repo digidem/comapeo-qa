@@ -109,7 +109,7 @@ function renderHtml(r: RunResult, shots: Set<number>): string {
 	const phones = r.phones
 		.map(
 			(p) =>
-				`<tr><td>Phone ${esc(p.label)}</td><td>${esc(p.manufacturer)} ${esc(p.model)}</td><td>Android ${esc(p.android)}</td><td>${esc(r.appId)} ${esc(p.appVersion)}</td></tr>`,
+				`<tr><td>Phone ${esc(p.label)}</td><td>${esc(p.manufacturer)} ${esc(p.model)}</td><td>${esc(p.os)}</td><td>${esc(r.appId)} ${esc(p.appVersion)}</td></tr>`,
 		)
 		.join('\n')
 	const steps = r.steps

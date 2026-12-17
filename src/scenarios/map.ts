@@ -36,6 +36,7 @@ export const map: Scenario<InviteOptions> = {
 	title: 'Map: A imports a map and shares it with B',
 	minutes: 6,
 	note: IMPORT_NOTE,
+	androidOnly: true,
 	phones: { min: 2, max: 2 },
 	async run(ctx, phones, options) {
 		const [a, b] = phones

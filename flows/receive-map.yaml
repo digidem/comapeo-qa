@@ -13,7 +13,7 @@ env:
     when:
       true: ${DECISION == "Decline"}
     commands:
-      - tapOn: Decline
+      - tapOn: (.*, )?Decline(, .*)?
       - extendedWaitUntil:
           notVisible: ${SENDER_NAME} wants to share...
           timeout: 15000

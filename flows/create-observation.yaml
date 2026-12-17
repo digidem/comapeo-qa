@@ -3,13 +3,31 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   CATEGORY: ${CATEGORY || "Animal"}
 ---
-- tapOn:
-    id: MAIN.add-observation-btn
+# Like the menu, the button can ignore a tap while the map is settling.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: MAIN.add-observation-btn
+      - extendedWaitUntil:
+          visible: ${CATEGORY}
+          timeout: 10000
 - tapOn: ${CATEGORY}
 - assertVisible:
     id: OBS.create-obs
-- tapOn:
-    id: OBS.edit-save-btn
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: OBS.edit-save-btn
+# On iOS 26 the header's buttons are missing from the accessibility tree.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 87%,10%
 # Indoors the fix is often poor; the app then asks before saving.
 - extendedWaitUntil:
     visible:
