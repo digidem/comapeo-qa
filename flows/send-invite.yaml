@@ -12,8 +12,8 @@ env:
 - tapOn: ${PEER_NAME}
 - tapOn: ${ROLE}
 - tapOn: Send Invite
-- assertVisible: Waiting for Device to Accept Invite
+# No check for the waiting screen: a quick answer replaces it before Maestro looks.
 - extendedWaitUntil:
-    visible: ${OUTCOME}
+    visible: (${OUTCOME}|Something Went Wrong)
     timeout: ${ACCEPT_TIMEOUT || 90000}
 - assertNotVisible: Something Went Wrong
