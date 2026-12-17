@@ -12,19 +12,19 @@ env:
       true: ${MEMBER_1 != ""}
     commands:
       - extendedWaitUntil:
-          visible: ${MEMBER_1}
+          visible: .*${MEMBER_1}.*
           timeout: ${MEMBER_TIMEOUT}
 - runFlow:
     when:
       true: ${MEMBER_2 != ""}
     commands:
       - extendedWaitUntil:
-          visible: ${MEMBER_2}
+          visible: .*${MEMBER_2}.*
           timeout: ${MEMBER_TIMEOUT}
 - runFlow:
     when:
       true: ${MEMBER_3 != ""}
     commands:
       - extendedWaitUntil:
-          visible: ${MEMBER_3}
+          visible: .*${MEMBER_3}.*
           timeout: ${MEMBER_TIMEOUT}

@@ -20,16 +20,16 @@ env:
       - tapOn:
           id: SET_QA_DEVICE_NAME.name-input
       - inputText: ${DEVICE_NAME}
-      - hideKeyboard
+      - runFlow: hide-keyboard.yaml
       - tapOn:
           id: SET_QA_DEVICE_NAME.save-btn
 - tapOn:
     id: ONBOARDING.navigate-to-privacy-policy-btn
-- tapOn: Next
+- tapOn: (.*, )?Next(, .*)?
 - tapOn:
     id: ONBOARDING.device-name-inp
 - inputText: ${DEVICE_NAME}
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - tapOn:
     id: ONBOARDING.add-name-btn
 - extendedWaitUntil:

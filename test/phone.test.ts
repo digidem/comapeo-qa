@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 import { Adb } from '../src/adb.ts'
+import { AndroidPhone } from '../src/device.ts'
 import { MaestroPhone } from '../src/phone.ts'
 
 async function phoneWith(script: string, stepTimeoutMs?: number) {
@@ -20,7 +21,7 @@ async function phoneWith(script: string, stepTimeoutMs?: number) {
 		flowsDir: dir,
 		outDir: dir,
 		maestro: { command: maestro, args: [], env: process.env },
-		adb: new Adb('comapeo-qa-test-no-adb'),
+		device: new AndroidPhone(new Adb('comapeo-qa-test-no-adb'), 'TEST0001'),
 		...(stepTimeoutMs ? { stepTimeoutMs } : {}),
 	})
 }

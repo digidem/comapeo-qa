@@ -6,6 +6,6 @@ env:
 ---
 - tapOn:
     id: HOME.header-button
-- tapOn: Background Map
+- tapOn: Go to background maps screen.
 - assertVisible: ${MAP_NAME}
-- assertVisible: Send Map
+- assertVisible: (.*, )?Send Map(, .*)?

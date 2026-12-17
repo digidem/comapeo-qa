@@ -3,5 +3,5 @@ appId: ${APP_ID || "com.comapeo"}
 ---
 - tapOn:
     id: HOME.header-button
-- tapOn: Team
+- tapOn: Go to your team screen.
 - assertVisible: Participants

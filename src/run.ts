@@ -3,8 +3,9 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
-import { Adb, parseVersionName } from './adb.ts'
-import { type Crash, parseCrashes } from './crash.ts'
+import { Adb } from './adb.ts'
+import type { Crash } from './crash.ts'
+import { type CrashReader, type Device, findDevices } from './device.ts'
 import {
 	ClearDataNotAllowed,
 	PhoneNotReady,
@@ -14,7 +15,6 @@ import {
 } from './errors.ts'
 import { deviceName, roleLabel, timestamp } from './names.ts'
 import { MaestroPhone } from './phone.ts'
-import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
 import {
 	createContext,
@@ -31,6 +31,7 @@ import {
 	threePhoneMap,
 	threePhoneSync,
 } from './scenarios/three-phone.ts'
+import { Simulator } from './simulator.ts'
 import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 import { atLeast } from './version.ts'
 
@@ -78,7 +79,8 @@ export interface PhoneInfo {
 	serial: string
 	manufacturer: string
 	model: string
-	android: string
+	/** e.g. "Android 14" */
+	os: string
 	appVersion: string
 	/** Names the owner gave the phone; scrubbed from reports, like `ip`. */
 	ownerNames: string[]
@@ -178,18 +180,13 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 		(await requireTools({ ignoreInstalled: opts.ignoreInstalled ?? false }))
 	emit({ type: 'tools', tools })
 	const maestro = maestroLaunch(tools)
-	const adb = new Adb(tools.adb.path)
-	const attached = await adb.devices()
-	for (const serial of opts.serials) {
-		const device = attached.find((d) => d.serial === serial)
-		if (!device) throw new PhoneNotReady({ serial, reason: 'not connected' })
-		if (device.state !== 'device')
-			throw new PhoneNotReady({
-				serial,
-				reason: `adb state is ${device.state}`,
-			})
-	}
-
+	const devices = await findDevices(new Adb(tools.adb.path), opts.serials)
+	const simulator = devices.findIndex((d) => d instanceof Simulator)
+	if (scenario.androidOnly && simulator >= 0)
+		throw new PhoneNotReady({
+			serial: opts.serials[simulator] as string,
+			reason: `${scenario.id} picks a map file, which only works on Android`,
+		})
 	const started = new Date()
 	const outDir = path.resolve(
 		opts.outRoot,
@@ -208,34 +205,26 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			flowsDir,
 			outDir,
 			maestro,
-			adb,
+			device: devices[i] as Device,
 		})
 	})
 
 	const info: PhoneInfo[] = []
-	for (const phone of phones) {
-		const appVersion = parseVersionName(
-			await adb.shell(phone.serial, ['dumpsys', 'package', opts.appId]),
+	for (const [i, phone] of phones.entries()) {
+		const { clock, appVersion, ...facts } = await (devices[i] as Device).info(
+			opts.appId,
 		)
 		if (!appVersion)
 			throw new PhoneNotReady({
 				serial: phone.serial,
 				reason: `${opts.appId} is not installed`,
 			})
-		const facts = await inspectPhone(adb, phone.serial)
-		const clock = Number(
-			(await adb.shell(phone.serial, ['date', '+%s'])).trim(),
-		)
 		info.push({
 			label: phone.label,
 			name: phone.name,
 			serial: phone.serial,
-			manufacturer: facts.manufacturer,
-			model: facts.model,
-			android: facts.android,
+			...facts,
 			appVersion,
-			ownerNames: facts.ownerNames,
-			...(facts.wifi ? { ip: facts.wifi.ip } : {}),
 			clockAtStart: clock,
 		})
 	}
@@ -253,8 +242,10 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 		if (w) warn(w)
 	}
 
-	const followers = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
-	let crashLogs: string[]
+	const readers = info.map((p, i) =>
+		(devices[i] as Device).followCrashes(opts.appId, p.clockAtStart),
+	)
+	let crashLogs: Awaited<ReturnType<CrashReader['stop']>>[]
 	const { ctx, steps } = createContext(
 		(step) => emit({ type: 'step', phone: phoneOf(step.phone), step }),
 		(message) => emit({ type: 'log', message }),
@@ -269,17 +260,16 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 	} finally {
 		// Let the last lines arrive before stopping the readers.
 		await sleep(1000)
-		crashLogs = await Promise.all(followers.map((f) => f.stop()))
+		crashLogs = await Promise.all(readers.map((r) => r.stop()))
 	}
 	const failures = steps.filter((s) => !s.ok).map(describeStep)
 	const finished = new Date()
 
 	const crashes: PhoneCrash[] = []
 	for (const [i, p] of info.entries()) {
-		const log = crashLogs[i] as string
+		const { log, crashes: found } = crashLogs[i] as (typeof crashLogs)[number]
 		if (log.trim())
 			await writeFile(path.join(outDir, `${p.label}-crash.txt`), log)
-		const found = parseCrashes(log, opts.appId, p.clockAtStart)
 		for (const crash of found) {
 			crashes.push({ ...crash, phone: p.label })
 			emit({ type: 'crash', phone: p, crash })
@@ -330,7 +320,7 @@ function linePrinter(print: (line: string) => void) {
 		else if (e.type === 'phones')
 			for (const p of e.phones)
 				print(
-					`${phoneTitle(p)}: Android ${p.android}, ${e.appId} ${p.appVersion}, named "${p.name}"`,
+					`${phoneTitle(p)}: ${p.os}, ${e.appId} ${p.appVersion}, named "${p.name}"`,
 				)
 		else if (e.type === 'warning') print(`WARN ${e.message}`)
 		else if (e.type === 'log') print(e.message)

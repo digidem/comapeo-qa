@@ -7,11 +7,11 @@ env:
   OUTCOME: ${OUTCOME || "Accepted!"}
 ---
 - extendedWaitUntil:
-    visible: ${PEER_NAME}
+    visible: .*${PEER_NAME}.*
     timeout: 60000
-- tapOn: ${PEER_NAME}
-- tapOn: ${ROLE}
-- tapOn: Send Invite
+- tapOn: .*${PEER_NAME}.*
+- tapOn: (.*, )?${ROLE}(, .*)?
+- tapOn: (.*, )?Send Invite(, .*)?
 # No check for the waiting screen: a quick answer replaces it before Maestro looks.
 - extendedWaitUntil:
     visible: (${OUTCOME}|Something Went Wrong)

@@ -74,7 +74,7 @@ program
 	.argument('<scenario>', `one of: ${Object.keys(scenarios).join(', ')}`)
 	.requiredOption(
 		'--phones <serials>',
-		'adb serials, comma-separated, in role order (A, B, …)',
+		'adb serials, or UDIDs of booted iOS simulators, comma-separated, in role order (A, B, …)',
 	)
 	.requiredOption('--app-id <id>', 'app id to test, e.g. com.comapeo.rc')
 	.option(

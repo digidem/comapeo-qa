@@ -7,8 +7,8 @@ env:
 ---
 - tapOn:
     id: HOME.header-button
-- tapOn: Background Map
-- tapOn: Choose File
+- tapOn: Go to background maps screen.
+- tapOn: (.*, )?Choose File(, .*)?
 - extendedWaitUntil:
     visible: ${MAP_FILE}
     timeout: 15000
@@ -17,4 +17,4 @@ env:
     visible: Custom Map Added
     timeout: 30000
 - tapOn: Close
-- assertVisible: Send Map
+- assertVisible: (.*, )?Send Map(, .*)?

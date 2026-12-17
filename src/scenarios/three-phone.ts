@@ -156,7 +156,7 @@ const compete: Stage = async ({ ctx, a, b, c }) => {
 }
 
 function threePhones(
-	info: Pick<Scenario, 'id' | 'title' | 'minutes' | 'note'>,
+	info: Pick<Scenario, 'id' | 'title' | 'minutes' | 'note' | 'androidOnly'>,
 	...stages: Stage[]
 ): Scenario {
 	return {
@@ -186,6 +186,7 @@ export const threePhoneMap = threePhones(
 		title: 'Three-phone map: A sends a map to B, who passes it on to C',
 		minutes: 13,
 		note: IMPORT_NOTE,
+		androidOnly: true,
 	},
 	setup,
 	map,
@@ -197,6 +198,7 @@ export const threePhone = threePhones(
 		title: 'All three-phone tests: invites, sync, maps, competing invites',
 		minutes: 25,
 		note: IMPORT_NOTE,
+		androidOnly: true,
 	},
 	setup,
 	sync,

@@ -1,0 +1,14 @@
+# Close the keyboard, which covers the buttons on iOS. Maestro's hideKeyboard
+# fails there; Return works because every field here is a single line.
+appId: ${APP_ID || "com.comapeo"}
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
