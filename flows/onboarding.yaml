@@ -6,6 +6,8 @@ env:
 ---
 - launchApp:
     clearState: true
+    # iOS keeps the device's identity there, even through a reinstall.
+    clearKeychain: true
     permissions:
       all: allow
 - extendedWaitUntil:

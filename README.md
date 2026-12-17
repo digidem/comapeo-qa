@@ -47,15 +47,16 @@ The tools are cached in `~/Library/Caches/comapeo-qa` on macOS, `%LOCALAPPDATA%\
 
 ## Scenarios
 
-| Scenario           | Phones | What it checks                                                                         |
-| ------------------ | ------ | -------------------------------------------------------------------------------------- |
-| `invite`           | 2      | Phone A creates a project and invites Phone B, who joins.                              |
-| `exchange`         | 2      | After the invite, each phone adds an observation and both sync.                        |
-| `map`              | 2      | After the invite, A imports a custom map and shares it with B.                         |
-| `membership`       | 2      | B declines A's invite, accepts a second one, then A removes B and B is told.           |
-| `three-phone-sync` | 3      | B, once invited, invites C. A's data reaches C through B, then all three sync at once. |
-| `three-phone-map`  | 3      | A shares a custom map with B, who passes it on to C.                                   |
-| `three-phone`      | 3      | Both of the above, then A and B invite the same phone and offer it maps at once.       |
+| Scenario              | Phones | What it checks                                                                         |
+| --------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `invite`              | 2      | Phone A creates a project and invites Phone B, who joins.                              |
+| `exchange`            | 2      | After the invite, each phone adds an observation and both sync.                        |
+| `map`                 | 2      | After the invite, A imports a custom map and shares it with B.                         |
+| `membership`          | 2      | B declines A's invite, accepts a second one, then A removes B and B is told.           |
+| `three-phone-invites` | 3      | B, once invited, invites C. Then A and B both invite C, as a new device, at once.      |
+| `three-phone-sync`    | 3      | B, once invited, invites C. A's data reaches C through B, then all three sync at once. |
+| `three-phone-map`     | 3      | A shares a custom map with B, who passes it on to C.                                   |
+| `three-phone`         | 3      | All of the above, and A and B offering C a map at once.                                |
 
 The Maestro flows are in [`flows/`](flows): each is one step on one phone, and a scenario runs them on several phones in order.
 
@@ -73,7 +74,7 @@ The map scenarios need Android, because they choose a file in the phone's file p
 
 ## Nightly runs
 
-[`nightly.yml`](.github/workflows/nightly.yml) builds comapeo-mobile's `develop` branch every night and runs the scenarios on Android emulators, opening an issue when one fails. Pull requests that change the flows or scenarios run it too.
+[`nightly.yml`](.github/workflows/nightly.yml) builds comapeo-mobile's `develop` branch every night and runs the two-phone scenarios on Android emulators, opening an issue when one fails. Pull requests that change the flows or scenarios run it too.
 
 The wizard warns when a build is older than the oldest version the flows support, set in [`flows/supported.json`](flows/supported.json).
 

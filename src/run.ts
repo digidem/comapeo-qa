@@ -28,6 +28,7 @@ import { map } from './scenarios/map.ts'
 import { membership } from './scenarios/membership.ts'
 import {
 	threePhone,
+	threePhoneInvites,
 	threePhoneMap,
 	threePhoneSync,
 } from './scenarios/three-phone.ts'
@@ -44,6 +45,7 @@ export const scenarios: Record<
 		exchange,
 		map,
 		membership,
+		threePhoneInvites,
 		threePhoneSync,
 		threePhoneMap,
 		threePhone,

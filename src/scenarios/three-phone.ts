@@ -11,7 +11,7 @@ interface Team {
 	project: string
 }
 
-type Stage = (team: Team) => Promise<void>
+type Stage = (team: Team) => Promise<unknown>
 
 /** Back to the map screen on each phone; also restarts a stopped app. */
 const home = (ctx: ScenarioContext, ...phones: Phone[]) =>
@@ -102,8 +102,8 @@ const map: Stage = async ({ ctx, a, b, c }) => {
 	await shareMap(ctx, b, c)
 }
 
-/** A and B act on C at once. Needs both as coordinators with a custom map. */
-const compete: Stage = async ({ ctx, a, b, c }) => {
+/** A and B, both coordinators, invite C at once; C joins, and both list it. */
+const competingInvites = async ({ ctx, a, b, c }: Team): Promise<string> => {
 	// Onboarding again makes C a new device; its old identity stays a member.
 	const newName = deviceName(c.label)
 	await ctx.parallel(
@@ -134,6 +134,13 @@ const compete: Stage = async ({ ctx, a, b, c }) => {
 			await ctx.step(p, 'home')
 		}),
 	)
+	return newName
+}
+
+/** A and B, both with a custom map, offer it to C at once; C takes A's only. */
+const competingMaps: Stage = async (team) => {
+	const { ctx, a, b, c } = team
+	const newName = await competingInvites(team)
 	await ctx.parallel(
 		async () => {
 			await ctx.step(c, 'receive-map', { SENDER_NAME: a.name })
@@ -180,6 +187,16 @@ export const threePhoneSync = threePhones(
 	sync,
 )
 
+export const threePhoneInvites = threePhones(
+	{
+		id: 'three-phone-invites',
+		title: 'Three-phone invites: B invites C, then A and B both invite C again',
+		minutes: 9,
+	},
+	setup,
+	competingInvites,
+)
+
 export const threePhoneMap = threePhones(
 	{
 		id: 'three-phone-map',
@@ -203,5 +220,5 @@ export const threePhone = threePhones(
 	setup,
 	sync,
 	map,
-	compete,
+	competingMaps,
 )
