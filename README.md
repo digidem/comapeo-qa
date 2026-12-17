@@ -47,11 +47,15 @@ The tools are cached in `~/Library/Caches/comapeo-qa` on macOS, `%LOCALAPPDATA%\
 
 ## Scenarios
 
-| Scenario | Phones | What it checks                                            |
-| -------- | ------ | --------------------------------------------------------- |
-| `invite` | 2      | Phone A creates a project and invites Phone B, who joins. |
+| Scenario           | Phones | What it checks                                                                         |
+| ------------------ | ------ | -------------------------------------------------------------------------------------- |
+| `invite`           | 2      | Phone A creates a project and invites Phone B, who joins.                              |
+| `exchange`         | 2      | After the invite, each phone adds an observation and both sync.                        |
+| `three-phone-sync` | 3      | B, once invited, invites C. A's data reaches C through B, then all three sync at once. |
+| `three-phone-map`  | 3      | A shares a custom map with B, who passes it on to C.                                   |
+| `three-phone`      | 3      | Both of the above, then A and B invite the same phone and offer it maps at once.       |
 
-Three-phone sync and map sharing come next. The Maestro flows are in [`flows/`](flows): each is one step on one phone, and a scenario runs them on several phones in order.
+The Maestro flows are in [`flows/`](flows): each is one step on one phone, and a scenario runs them on several phones in order.
 
 The wizard warns when a build is older than the oldest version the flows support, set in [`flows/supported.json`](flows/supported.json).
 

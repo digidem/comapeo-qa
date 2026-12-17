@@ -99,7 +99,7 @@ test('report and zip are scrubbed, with the image intact', posix, async () => {
 	assert.match(crash, /com\.example/)
 	assert.doesNotMatch(crash, /com\.private\.bank/)
 	const names = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' })
-	assert.match(names, /screenshots\/A-send-invite\.png/)
+	assert.match(names, /screenshots\/1-A-send-invite\.png/)
 })
 
 test('a secret that is part of a label is not a leak', () => {

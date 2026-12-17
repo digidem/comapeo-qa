@@ -23,6 +23,10 @@ export const invite: Scenario<InviteOptions> = {
 		// B must be waiting before A sends.
 		await ctx.parallel(
 			async () => {
+				// One flow unless a delay is asked for: starting a second one takes
+				// about 20 s, close to the inviter's 30 s timeout.
+				if (acceptDelay === 0)
+					return ctx.step(b, 'join-invite', { PROJECT_NAME: project })
 				await ctx.step(b, 'wait-for-invite', { PROJECT_NAME: project })
 				await ctx.sleep(acceptDelay)
 				await ctx.step(b, 'accept-invite', { PROJECT_NAME: project })

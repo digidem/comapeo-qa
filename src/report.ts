@@ -45,7 +45,7 @@ export async function writeReport(
 			if (png) {
 				screenshots.set(i, png)
 				entries.push({
-					name: `screenshots/${s.phone}-${s.flow}.png`,
+					name: `screenshots/${i + 1}-${s.phone}-${s.flow}.png`,
 					data: png,
 				})
 			}
@@ -156,7 +156,7 @@ small { color: #777 }
 <p class="result">${r.ok ? 'Passed' : 'Failed'} in ${secs(total)}</p>
 <p>${esc(r.started)} to ${esc(r.finished)}</p>
 ${warnings}
-${r.failures.map((f) => `<p>${esc(f)}</p>`).join('')}
+${r.failures.map((f) => `<p>Failed: ${esc(f)}</p>`).join('')}
 <h2>Phones</h2>
 <table>${phones}</table>
 <h2>Steps</h2>

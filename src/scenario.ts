@@ -23,9 +23,13 @@ export interface ScenarioContext {
 export interface Scenario<Options = Record<string, never>> {
 	id: string
 	title: string
+	/** Something to know before choosing which phone is which. */
+	note?: string
 	phones: { min: number; max: number }
 	run(ctx: ScenarioContext, phones: Phone[], options: Options): Promise<void>
 }
+
+export const describeStep = (s: StepRecord) => `${s.flow} on phone ${s.phone}`
 
 export function createContext(
 	onStep: StepListener,
@@ -41,18 +45,16 @@ export function createContext(
 			const record = { ...result, phone: phone.label, flow, startedAt }
 			steps.push(record)
 			onStep(record)
-			if (!result.ok) throw stepFailed([`${flow} on phone ${phone.label}`])
+			if (!record.ok) throw new StepFailed({ step: describeStep(record) })
 		},
 		async parallel(...branches) {
 			const results = await Promise.allSettled(branches.map((b) => b()))
-			const failures: string[] = []
-			for (const r of results) {
-				if (r.status === 'fulfilled') continue
-				const inner = failureLists.get(r.reason as object)
-				if (!inner) throw r.reason
-				failures.push(...inner)
-			}
-			if (failures.length) throw stepFailed(failures)
+			const errors = results.flatMap((r) =>
+				r.status === 'rejected' ? [r.reason as unknown] : [],
+			)
+			// Failed steps are in `steps`; anything else is a fault in the tool.
+			const worst = errors.find((e) => !(e instanceof StepFailed)) ?? errors[0]
+			if (worst) throw worst
 		},
 		async sleep(seconds) {
 			if (seconds > 0) await sleep(seconds * 1000)
@@ -60,12 +62,4 @@ export function createContext(
 		log: onLog,
 	}
 	return { ctx, steps }
-}
-
-const failureLists = new WeakMap<object, string[]>()
-
-function stepFailed(failures: string[]) {
-	const err = new StepFailed({ failures })
-	failureLists.set(err, failures)
-	return err
 }

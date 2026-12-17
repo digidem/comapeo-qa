@@ -1,28 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { setTimeout as sleep } from 'node:timers/promises'
 
-import type { FlowEnv, FlowResult, Phone } from '../src/phone.ts'
 import { createContext } from '../src/scenario.ts'
 import { exchange } from '../src/scenarios/exchange.ts'
-
-function fakePhone(
-	label: string,
-	events: string[],
-	fail = new Set<string>(),
-): Phone {
-	return {
-		serial: `TEST-${label}`,
-		label,
-		name: `Phone ${label} TEST`,
-		async run(flow: string, env: FlowEnv = {}): Promise<FlowResult> {
-			events.push(`start ${label} ${flow} ${JSON.stringify(env)}`)
-			await sleep(1)
-			events.push(`end ${label} ${flow}`)
-			return { ok: !fail.has(flow), durationMs: 1, log: `${label}-${flow}.log` }
-		},
-	}
-}
+import { fakePhone } from './fake-phone.ts'
 
 const idx = (events: string[], prefix: string) =>
 	events.findIndex((e) => e.startsWith(prefix))
@@ -35,7 +16,7 @@ test('exchange: invite, then observations, exchange together, both check both', 
 	await exchange.run(ctx, [a, b], {})
 
 	assert.ok(
-		idx(events, 'end B accept-invite') <
+		idx(events, 'end B join-invite') <
 			idx(events, 'start A create-observation'),
 	)
 	assert.match(
@@ -58,7 +39,7 @@ test('exchange: invite, then observations, exchange together, both check both', 
 			events[idx(events, `start ${p} check-observations`)]!,
 			/"CATEGORY_1":"Tree","CATEGORY_2":"Animal"/,
 		)
-	assert.equal(steps.length, 6 + 4 + 2 + 4)
+	assert.equal(steps.length, 5 + 4 + 2 + 4)
 })
 
 test('exchange: a failed invite stops before observations', async () => {

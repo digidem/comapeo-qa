@@ -16,15 +16,28 @@ import { deviceName, roleLabel, timestamp } from './names.ts'
 import { MaestroPhone } from './phone.ts'
 import { inspectPhone } from './phones.ts'
 import { writeReport } from './report.ts'
-import { createContext, type Scenario, type StepRecord } from './scenario.ts'
+import {
+	createContext,
+	describeStep,
+	type Scenario,
+	type StepRecord,
+} from './scenario.ts'
 import { exchange } from './scenarios/exchange.ts'
 import { invite } from './scenarios/invite.ts'
+import {
+	threePhone,
+	threePhoneMap,
+	threePhoneSync,
+} from './scenarios/three-phone.ts'
 import { maestroLaunch, requireTools, type Toolset } from './tools/resolve.ts'
 import { atLeast } from './version.ts'
 
 export const scenarios: Record<string, Scenario<Record<string, unknown>>> = {
 	invite,
 	exchange,
+	[threePhoneSync.id]: threePhoneSync,
+	[threePhoneMap.id]: threePhoneMap,
+	[threePhone.id]: threePhone,
 }
 
 /** App ids that may hold real user data. */
@@ -222,12 +235,13 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 	const phoneOf = (label: string) => byLabel.get(label) as PhoneInfo
 	const warnings: string[] = []
 	const supported = await supportedVersions(flowsDir)
+	const warn = (message: string) => {
+		warnings.push(message)
+		emit({ type: 'warning', message })
+	}
 	for (const v of new Set(info.map((p) => p.appVersion))) {
 		const w = versionWarning(v, supported)
-		if (w) {
-			warnings.push(w)
-			emit({ type: 'warning', message: w })
-		}
+		if (w) warn(w)
 	}
 
 	const crashLogs = info.map((p) => adb.followCrashes(p.serial, p.clockAtStart))
@@ -238,13 +252,12 @@ export async function runScenario(opts: RunOptions): Promise<RunResult> {
 			emit({ type: 'step-start', phone: phoneOf(phone.label), flow }),
 	)
 
-	let failures: string[] = []
 	try {
 		await scenario.run(ctx, phones, opts.scenarioOptions ?? {})
 	} catch (err) {
 		if (!(err instanceof StepFailed)) throw err
-		failures = [err.message]
 	}
+	const failures = steps.filter((s) => !s.ok).map(describeStep)
 	const finished = new Date()
 
 	// Let the last lines arrive before stopping the readers.

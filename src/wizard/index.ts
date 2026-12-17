@@ -39,6 +39,9 @@ export interface WizardOptions {
 const DURATION: Record<string, string> = {
 	invite: 'about 3 minutes',
 	exchange: 'about 6 minutes',
+	'three-phone-sync': 'about 15 minutes',
+	'three-phone-map': 'about 13 minutes',
+	'three-phone': 'about 25 minutes',
 }
 
 function stop(message = 'Stopped. Nothing else was changed.'): never {
@@ -411,6 +414,7 @@ async function chooseScenario(phones: PhoneFacts[]): Promise<Chosen> {
 		}),
 	)
 	const scenario = scenarios[id] as (typeof fits)[number]
+	if (scenario.note) clack.log.warn(scenario.note)
 	const count = Math.min(scenario.phones.max, phones.length)
 	const left = [...phones]
 	const serials: string[] = []
@@ -480,7 +484,8 @@ async function runChosen(
 				if (st.ok) s.stop(line)
 				else s.error(line)
 				spinning = false
-			} else (st.ok ? clack.log.success : clack.log.error)(line)
+			} else if (st.ok) clack.log.success(line)
+			else clack.log.error(line)
 			refresh()
 		} else if (e.type === 'warning') clack.log.warn(e.message)
 		else if (e.type === 'log') clack.log.info(e.message)
@@ -510,7 +515,7 @@ function report(r: RunResult): void {
 		const hints: string[] = []
 		for (const c of r.crashes)
 			hints.push(
-				`CoMapeo crashed on Phone ${c.phone} at ${clockTime(c.at)} (${c.kind === 'native' ? 'native crash' : c.summary}). The other phone's failure may only be a result of that.`,
+				`CoMapeo crashed on Phone ${c.phone} at ${clockTime(c.at)} (${c.kind === 'native' ? 'native crash' : c.summary}). Failures on other phones may only be a result of that.`,
 			)
 		if (!r.crashes.length) {
 			if (failed.some((f) => f.timedOut))

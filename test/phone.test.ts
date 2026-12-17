@@ -20,7 +20,7 @@ async function phoneWith(script: string, stepTimeoutMs?: number) {
 		flowsDir: dir,
 		outDir: dir,
 		maestro: { command: maestro, args: [], env: process.env },
-		adb: new Adb(),
+		adb: new Adb('comapeo-qa-test-no-adb'),
 		...(stepTimeoutMs ? { stepTimeoutMs } : {}),
 	})
 }
