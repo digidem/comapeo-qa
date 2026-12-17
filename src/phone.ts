@@ -1,5 +1,5 @@
 import { openSync, closeSync } from 'node:fs'
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import type { Adb } from './adb.ts'
@@ -10,9 +10,6 @@ import type { Launch } from './tools/resolve.ts'
 
 const DEFAULT_STEP_TIMEOUT_MS = 8 * 60_000
 
-// Maestro prints each step as "<description>... COMPLETED" (or FAILED, …).
-const STEP_LINE = /\.\.\. (COMPLETED|FAILED|WARNED|SKIPPED)$/m
-
 export type FlowEnv = Record<string, string>
 
 export interface FlowResult {
@@ -22,8 +19,6 @@ export interface FlowResult {
 	/** Newest screenshot Maestro wrote during a failed flow. */
 	screenshot?: string
 	timedOut?: boolean
-	/** The first attempt failed before any step ran, so the flow ran again. */
-	retried?: boolean
 }
 
 export interface Phone {
@@ -108,22 +103,11 @@ export class MaestroPhone implements Phone {
 	}
 
 	async #run(flow: string, env: FlowEnv): Promise<FlowResult> {
-		const first = await this.#attempt(flow, env, '')
-		if (first.result.ok || first.stepsRan) return first.result
-		const second = await this.#attempt(flow, env, '-retry')
-		return { ...second.result, retried: true }
-	}
-
-	async #attempt(
-		flow: string,
-		env: FlowEnv,
-		suffix: string,
-	): Promise<{ result: FlowResult; stepsRan: boolean }> {
 		const { appId, flowsDir, outDir, maestro, serial } = this.#opts
 		const started = Date.now()
 		const log = path.join(
 			outDir,
-			`${this.label}-${timestamp(new Date(started), false)}-${flow}${suffix}.log`,
+			`${this.label}-${timestamp(new Date(started), false)}-${flow}.log`,
 		)
 		const args = [
 			...maestro.args,
@@ -157,19 +141,14 @@ export class MaestroPhone implements Phone {
 			closeSync(fd)
 		}
 		const durationMs = Date.now() - started
-		const stepsRan = STEP_LINE.test(await readFile(log, 'utf8'))
-		if (code === 0 && !timedOut)
-			return { result: { ok: true, durationMs, log }, stepsRan }
+		if (code === 0 && !timedOut) return { ok: true, durationMs, log }
 		const screenshot = await newestPng(this.debugDir, started)
 		return {
-			result: {
-				ok: false,
-				durationMs,
-				log,
-				...(screenshot ? { screenshot } : {}),
-				...(timedOut ? { timedOut } : {}),
-			},
-			stepsRan,
+			ok: false,
+			durationMs,
+			log,
+			...(screenshot ? { screenshot } : {}),
+			...(timedOut ? { timedOut } : {}),
 		}
 	}
 }
