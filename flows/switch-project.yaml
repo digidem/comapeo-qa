@@ -4,15 +4,7 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   PROJECT: ${PROJECT || ""}
 ---
-# The drawer sometimes ignores a tap while the map screen is still settling.
-- retry:
-    maxRetries: 3
-    commands:
-      - tapOn:
-          id: HOME.header-button
-      - extendedWaitUntil:
-          visible: "Switch Project"
-          timeout: 5000
+- runFlow: open-menu.yaml
 - tapOn: "Switch Project"
 - tapOn:
     id: project_card_${PROJECT}

@@ -1,0 +1,12 @@
+# From the map screen, open the menu. It sometimes ignores a tap while the map
+# screen is still settling.
+appId: ${APP_ID || "com.comapeo"}
+---
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: HOME.header-button
+      - extendedWaitUntil:
+          visible: Go to app settings screen.
+          timeout: 10000

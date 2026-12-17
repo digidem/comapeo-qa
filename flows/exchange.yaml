@@ -3,8 +3,7 @@
 # screen, so sync keeps running for devices that start later.
 appId: ${APP_ID || "com.comapeo"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Exchange
 - extendedWaitUntil:
     visible: Devices found.

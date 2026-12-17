@@ -5,8 +5,7 @@ env:
   PEER_NAME: ${PEER_NAME}
   OUTCOME: ${OUTCOME || "Map sent!"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Go to background maps screen.
 - tapOn: (.*, )?Send Map(, .*)?
 - assertVisible:

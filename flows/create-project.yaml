@@ -3,8 +3,7 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   PROJECT_NAME: ${PROJECT_NAME || "Lab Project"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Collaborate
 - tapOn: (.*, )?Start New Project(, .*)?
 - tapOn: (.*, )?Next(, .*)?

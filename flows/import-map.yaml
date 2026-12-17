@@ -5,8 +5,7 @@ appId: ${APP_ID || "com.comapeo"}
 env:
   MAP_FILE: ${MAP_FILE || "lab-map.smp"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Go to background maps screen.
 - tapOn: (.*, )?Choose File(, .*)?
 - extendedWaitUntil:

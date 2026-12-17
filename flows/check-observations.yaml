@@ -1,49 +1,35 @@
 # From the map screen, open the observations list and wait for an observation
 # in each listed category. Synced data can arrive after the exchange screen
-# says complete, hence the waits.
+# says complete, hence the waits. A category not given matches anything.
 appId: ${APP_ID || "com.comapeo"}
 env:
-  CATEGORY_1: ${CATEGORY_1 || ""}
-  CATEGORY_2: ${CATEGORY_2 || ""}
-  CATEGORY_3: ${CATEGORY_3 || ""}
-  CATEGORY_4: ${CATEGORY_4 || ""}
+  CATEGORY_1: ${CATEGORY_1 || ".*"}
+  CATEGORY_2: ${CATEGORY_2 || ".*"}
+  CATEGORY_3: ${CATEGORY_3 || ".*"}
+  CATEGORY_4: ${CATEGORY_4 || ".*"}
   OBS_TIMEOUT: ${OBS_TIMEOUT || "60000"}
 ---
-- tapOn:
-    id: tabBarButtonObservationsList
-- assertVisible:
-    id: OBS.list-scrn
-- runFlow:
-    when:
-      true: ${CATEGORY_1 != ""}
+# Like the menu, the tab can ignore a tap while the map is settling.
+- retry:
+    maxRetries: 3
     commands:
+      - tapOn:
+          id: tabBarButtonObservationsList
       - extendedWaitUntil:
           visible:
-            id: OBS.${CATEGORY_1}-list-icon
-          timeout: ${OBS_TIMEOUT}
-- runFlow:
-    when:
-      true: ${CATEGORY_2 != ""}
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: OBS.${CATEGORY_2}-list-icon
-          timeout: ${OBS_TIMEOUT}
-- runFlow:
-    when:
-      true: ${CATEGORY_3 != ""}
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: OBS.${CATEGORY_3}-list-icon
-          timeout: ${OBS_TIMEOUT}
-- runFlow:
-    when:
-      true: ${CATEGORY_4 != ""}
-    commands:
-      - extendedWaitUntil:
-          visible:
-            id: OBS.${CATEGORY_4}-list-icon
-          timeout: ${OBS_TIMEOUT}
+            id: OBS.list-scrn
+          timeout: 10000
+- extendedWaitUntil:
+    visible: ${CATEGORY_1}(, .*)?
+    timeout: ${OBS_TIMEOUT}
+- extendedWaitUntil:
+    visible: ${CATEGORY_2}(, .*)?
+    timeout: ${OBS_TIMEOUT}
+- extendedWaitUntil:
+    visible: ${CATEGORY_3}(, .*)?
+    timeout: ${OBS_TIMEOUT}
+- extendedWaitUntil:
+    visible: ${CATEGORY_4}(, .*)?
+    timeout: ${OBS_TIMEOUT}
 - tapOn:
     id: tabBarButtonMap

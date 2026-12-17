@@ -66,7 +66,21 @@ export class Simulator implements Device {
 		}
 	}
 
-	async wake(): Promise<void> {}
+	/**
+	 * A simulator doesn't sleep, but has no location unless given one. A fixed
+	 * position is reported only once and the app soon calls it stale, so creep
+	 * along a 1 km line.
+	 */
+	async wake(): Promise<void> {
+		await simctl(
+			'location',
+			this.#udid,
+			'start',
+			'--speed=1',
+			'51.5007,-0.1246',
+			'51.5097,-0.1246',
+		)
+	}
 
 	async stopApp(appId: string): Promise<void> {
 		await simctl('terminate', this.#udid, appId)

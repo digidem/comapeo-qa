@@ -1,7 +1,6 @@
 # From the map screen, open the project's Team screen.
 appId: ${APP_ID || "com.comapeo"}
 ---
-- tapOn:
-    id: HOME.header-button
+- runFlow: open-menu.yaml
 - tapOn: Go to your team screen.
 - assertVisible: Participants
