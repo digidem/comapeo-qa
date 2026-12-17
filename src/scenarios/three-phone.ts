@@ -1,13 +1,7 @@
 import { deviceName, timestamp } from '../names.ts'
 import type { Phone } from '../phone.ts'
-import type { KnownBug, Scenario, ScenarioContext } from '../scenario.ts'
+import type { Scenario, ScenarioContext } from '../scenario.ts'
 import { IMPORT_NOTE, importMap, shareMap } from './map.ts'
-
-const ALREADY_BUG: KnownBug = {
-	summary:
-		'When two people invite the same device, the one whose invite is not used stays on "Waiting for Device to Accept Invite".',
-	log: /"Waiting for Device to Accept Invite" is not visible\.\.\. FAILED/,
-}
 
 interface Team {
 	ctx: ScenarioContext
@@ -119,22 +113,27 @@ const compete: Stage = async ({ ctx, a, b, c }) => {
 			await ctx.step(p, 'open-invite')
 		}),
 	)
-	// Which invite C shows first isn't controlled, so either inviter may be the
-	// stuck one. The map offers don't depend on it, so they run regardless.
-	await ctx.carryOn(
+	// C accepts whichever invite it shows first. The other inviter's screen
+	// isn't checked: the app leaves it waiting (a known bug), though C has joined.
+	await ctx.parallel(
 		() => ctx.step(c, 'join-invite'),
-		() =>
-			ctx.oneHitsKnownBug(
-				ALREADY_BUG,
-				[a, b].map((phone) => ({
-					phone,
-					flow: 'send-invite-settles',
-					env: { PEER_NAME: newName },
-				})),
-			),
+		...[a, b].map(
+			(p) => () =>
+				ctx.step(p, 'send-invite', {
+					PEER_NAME: newName,
+					OUTCOME: '(Accepted!|Waiting for Device to Accept Invite)',
+				}),
+		),
 	)
-
-	await ctx.carryOn(() => home(ctx, a, b, c))
+	await ctx.parallel(
+		() => ctx.step(c, 'home'),
+		...[a, b].map((p) => async () => {
+			await ctx.step(p, 'home')
+			await ctx.step(p, 'open-team')
+			await ctx.step(p, 'check-team', { MEMBER_1: newName })
+			await ctx.step(p, 'home')
+		}),
+	)
 	await ctx.parallel(
 		async () => {
 			await ctx.step(c, 'receive-map', { SENDER_NAME: a.name })

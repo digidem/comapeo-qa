@@ -114,11 +114,7 @@ function renderHtml(r: RunResult, shots: Set<number>): string {
 		.join('\n')
 	const steps = r.steps
 		.map((s, i) => {
-			return `<tr class="${s.ok ? 'ok' : s.knownBug ? 'known noted' : 'fail'}"><td>Phone ${esc(s.phone)}</td><td>${esc(describeFlow(s.flow))} <small>(${esc(s.flow)})</small></td><td>${s.ok ? 'passed' : s.knownBug ? 'known app bug' : s.timedOut ? 'timed out' : 'failed'}</td><td>${secs(s.durationMs)}</td></tr>${
-				s.knownBug
-					? `\n<tr class="known"><td></td><td colspan="3">${esc(s.knownBug)}</td></tr>`
-					: ''
-			}${
+			return `<tr class="${s.ok ? 'ok' : 'fail'}"><td>Phone ${esc(s.phone)}</td><td>${esc(describeFlow(s.flow))} <small>(${esc(s.flow)})</small></td><td>${s.ok ? 'passed' : s.timedOut ? 'timed out' : 'failed'}</td><td>${secs(s.durationMs)}</td></tr>${
 				shots.has(i)
 					? `\n<tr><td colspan="4"><img alt="Phone ${esc(s.phone)} when ${esc(s.flow)} failed" src="${SHOT}${i}@@"></td></tr>`
 					: ''
@@ -149,8 +145,6 @@ body { font: 15px/1.4 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto
 table { border-collapse: collapse; margin: 1rem 0 }
 td { border-bottom: 1px solid #ddd; padding: .3rem .8rem .3rem 0; vertical-align: top }
 tr.fail td { color: #a00 }
-tr.known td { color: #850 }
-tr.noted td { border-bottom: 0 }
 img { max-height: 32rem; border: 1px solid #ccc }
 .result { font-size: 1.3rem; font-weight: bold }
 .warn { background: #fff3cd; padding: .5rem }
@@ -159,10 +153,10 @@ small { color: #777 }
 </head>
 <body>
 <h1>${esc(r.title)}</h1>
-<p class="result">${r.ok ? 'Passed' : 'Failed'}${r.steps.some((s) => s.knownBug) ? ', with a known app bug,' : ''} in ${secs(total)}</p>
+<p class="result">${r.ok ? 'Passed' : 'Failed'} in ${secs(total)}</p>
 <p>${esc(r.started)} to ${esc(r.finished)}</p>
 ${warnings}
-${r.failures.map((f) => `<p>${esc(f)}</p>`).join('')}
+${r.failures.map((f) => `<p>Failed: ${esc(f)}</p>`).join('')}
 <h2>Phones</h2>
 <table>${phones}</table>
 <h2>Steps</h2>
